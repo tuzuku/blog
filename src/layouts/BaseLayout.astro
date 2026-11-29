@@ -1,6 +1,7 @@
 ---
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
+import SearchModal from '../components/SearchModal.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { loadSiteConfig } from '../lib/site-config';
@@ -59,6 +60,7 @@ const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).href;
   <body class="flex min-h-screen flex-col bg-paper text-ink antialiased">
     <a
       href="#main-content"
+      data-pagefind-ignore
       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
     >
       跳至正文
@@ -77,6 +79,8 @@ const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).href;
     </main>
 
     <SiteFooter siteConfig={siteConfig} />
+
+    <SearchModal />
 
     <script>
       import { initCodeCopy } from '../scripts/code-copy';

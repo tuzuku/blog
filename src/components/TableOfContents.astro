@@ -13,6 +13,7 @@ const { headings, variant } = Astro.props;
   headings.length > 0 && variant === 'mobile' && (
     <details
       data-toc-mobile
+      data-pagefind-ignore
       class="mb-8 rounded-lg border border-border bg-surface/60 lg:hidden"
     >
       <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink select-none">
@@ -45,7 +46,11 @@ const { headings, variant } = Astro.props;
 
 {
   headings.length > 0 && variant === 'desktop' && (
-    <aside aria-label="文章目录" class="hidden lg:block">
+    <aside
+      aria-label="文章目录"
+      data-pagefind-ignore
+      class="hidden lg:block"
+    >
       <div class="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
         <p class="mb-3 font-mono text-xs tracking-widest text-ink-muted uppercase">
           目录

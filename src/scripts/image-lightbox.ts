@@ -30,6 +30,7 @@ function getOrCreateLightbox(): LightboxElements {
   const dialog = document.createElement("dialog");
   dialog.id = LIGHTBOX_DIALOG_ID;
   dialog.dataset.imageLightbox = "";
+  dialog.dataset.pagefindIgnore = "";
   dialog.setAttribute("aria-label", "图片灯箱预览");
 
   const shell = document.createElement("div");

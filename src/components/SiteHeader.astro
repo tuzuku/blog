@@ -33,7 +33,10 @@ function isNavActive(href: string): boolean {
 }
 ---
 
-<header class="sticky top-0 z-30 border-b border-border bg-paper/95 backdrop-blur-sm">
+<header
+  data-pagefind-ignore
+  class="sticky top-0 z-30 border-b border-border bg-paper/95 backdrop-blur-sm"
+>
   <div class="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
     <a
       href="/"
@@ -69,7 +72,38 @@ function isNavActive(href: string): boolean {
         }
       </nav>
 
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          data-search-trigger
+          aria-label="搜索全站内容"
+          aria-haspopup="dialog"
+          aria-controls="site-search-dialog"
+          aria-keyshortcuts="Meta+K Control+K"
+          class="inline-flex h-9 w-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent text-ink-muted transition-colors hover:border-border hover:bg-surface hover:text-ink sm:w-auto sm:border-border sm:bg-surface/60 sm:px-2.5"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span class="hidden text-xs sm:inline">搜索</span>
+          <kbd
+            data-search-shortcut
+            class="hidden rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-muted sm:inline-flex"
+          >
+            ⌘K
+          </kbd>
+        </button>
+
         <ThemeToggle />
 
         <button
