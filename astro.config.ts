@@ -9,7 +9,7 @@ import {
   rehypeCallouts,
   rehypeCodeBlocks,
   rehypeMermaid,
-} from "./src/lib/markdown-plugins";
+} from "./src/lib/markdown";
 import { loadSiteConfig } from "./src/lib/site-config";
 
 const siteConfig = loadSiteConfig();
@@ -17,6 +17,10 @@ const siteConfig = loadSiteConfig();
 export default defineConfig({
   site: siteConfig.siteUrl,
   output: "static",
+  image: {
+    layout: "constrained",
+    responsiveStyles: true,
+  },
   integrations: [mdx(), sitemap()],
   vite: {
     plugins: [tailwindcss()],

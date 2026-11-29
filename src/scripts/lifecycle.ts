@@ -1,4 +1,5 @@
 import { cleanupCodeCopy, initCodeCopy } from "./code-copy";
+import { cleanupGiscus, initGiscus } from "./giscus";
 import { cleanupImageLightbox, initImageLightbox } from "./image-lightbox";
 import { cleanupMemosTimeline, initMemosTimeline } from "./memos-timeline";
 import { cleanupMermaidDiagrams, initMermaidDiagrams } from "./mermaid";
@@ -9,6 +10,7 @@ import { cleanupTocScrollSpy, initTocScrollSpy } from "./toc-scrollspy";
 let lifecycleBound = false;
 
 export function cleanupClientFeatures(): void {
+  cleanupGiscus();
   cleanupSearchModal();
   cleanupImageLightbox();
   cleanupMermaidDiagrams();
@@ -26,6 +28,7 @@ export function initClientFeatures(): void {
   initCodeCopy();
   initImageLightbox();
   initMermaidDiagrams();
+  initGiscus();
 }
 
 export function bindClientLifecycle(): void {

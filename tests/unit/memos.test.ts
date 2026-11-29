@@ -13,10 +13,10 @@ describe("memo schema validation", () => {
     expect(result.pubDate).toBeInstanceOf(Date);
     expect(result.pubDate.toISOString()).toBe("2026-11-28T13:15:00.000Z");
     expect(result.tags).toEqual(["阅读", "日常"]);
-    expect(result.draft).toBe(false);
+    expect("draft" in result).toBe(false);
   });
 
-  it("accepts a Date instance and defaults omitted tags and draft", () => {
+  it("accepts a Date instance and defaults omitted tags to an empty array", () => {
     const date = new Date("2026-11-24T11:40:00.000Z");
     const result = parseMemoFrontmatter({
       pubDate: date,
@@ -24,19 +24,16 @@ describe("memo schema validation", () => {
 
     expect(result.pubDate.getTime()).toBe(date.getTime());
     expect(result.tags).toEqual([]);
-    expect(result.draft).toBe(false);
   });
 
-  it("trims tag names and allows explicit draft flag", () => {
+  it("accepts space-separated timestamps and trims tag names", () => {
     const result = parseMemoFrontmatter({
       pubDate: "2026-11-19 08:30",
       tags: [" 工程 ", " 工具 "],
-      draft: true,
     });
 
     expect(result.pubDate).toBeInstanceOf(Date);
     expect(result.tags).toEqual(["工程", "工具"]);
-    expect(result.draft).toBe(true);
   });
 
   it("rejects missing or invalid pubDate values with readable errors", () => {

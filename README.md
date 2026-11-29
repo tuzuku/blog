@@ -32,7 +32,7 @@
 | `pnpm check` | 运行 `astro check` 执行 TypeScript 严格类型与内容 Schema 校验 |
 | `pnpm build` | 执行 Astro 纯静态构建至 `dist/`，并自动运行 Pagefind 生成中文搜索索引 |
 | `pnpm preview` | 启动静态产物本地预览服务（可验证 Pagefind 全文搜索与生产构建结果） |
-| `pnpm test:unit` | 运行 Vitest 单元测试（站点 YAML 配置、内容 Schema、Markdown 插件、SEO/Giscus、CI 契约） |
+| `pnpm test:unit` | 运行 Vitest 单元测试（站点 YAML 配置、长文与动态内容 Schema 校验、CI 部署契约） |
 | `pnpm test:build` | 针对 `dist/` 静态构建产物运行 Vitest 断言（需先执行 `pnpm build`） |
 | `pnpm test` | 运行全部 Vitest 测试（单元测试 + 构建产物测试） |
 | `pnpm test:e2e` | 启动本地预览服务并运行 Playwright 端到端浏览器测试 |
@@ -109,7 +109,6 @@ pubDate: 2026-11-28T21:15:00+08:00
 tags:
   - 日常
   - 阅读
-draft: false
 ---
 
 随手记录一段想法或摘录，也支持直接引用本地配图：

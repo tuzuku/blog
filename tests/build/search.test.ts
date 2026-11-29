@@ -2,8 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { DIST_DIR as distDir, readDistHtml } from "./helpers";
 
-const distDir = path.resolve(process.cwd(), "dist");
 const pagefindDir = path.join(distDir, "pagefind");
 
 interface PagefindEntryManifest {
@@ -33,15 +33,6 @@ const SHOWCASE_POST_TITLE =
 const DRAFT_POST_SLUG = "draft-writing-template";
 const DRAFT_POST_TITLE = "草稿写作模板";
 const MEMOS_URL = "/memos/";
-
-function readDistHtml(relativePath: string): string {
-  const fullPath = path.join(distDir, relativePath);
-  expect(
-    existsSync(fullPath),
-    `Expected built file ${relativePath} to exist in dist/ (run "pnpm build" first)`,
-  ).toBe(true);
-  return readFileSync(fullPath, "utf-8");
-}
 
 function readIndexedFragments(): PagefindFragment[] {
   const fragmentDir = path.join(pagefindDir, "fragment");

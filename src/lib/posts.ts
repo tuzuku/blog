@@ -2,7 +2,6 @@ import { type CollectionEntry, getCollection } from "astro:content";
 import {
   calculateReadingStats,
   filterVisiblePosts,
-  getAdjacentPosts,
   type ReadingStats,
   sortPosts,
 } from "./post-utils";
@@ -17,11 +16,4 @@ export async function getPublishedPosts(): Promise<PostEntry[]> {
 
 export function getPostReadingStats(post: PostEntry): ReadingStats {
   return calculateReadingStats(post.body ?? "");
-}
-
-export function getAdjacentPublishedPosts(
-  posts: readonly PostEntry[],
-  currentId: string,
-): { prev: PostEntry | null; next: PostEntry | null } {
-  return getAdjacentPosts(posts, currentId);
 }

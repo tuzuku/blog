@@ -1,16 +1,11 @@
 import type { MermaidConfig } from "mermaid";
-
-type MermaidThemeMode = "light" | "dark";
+import { getCurrentTheme, type ThemeMode } from "./theme";
 
 let mermaidModulePromise: Promise<typeof import("mermaid")> | null = null;
 let activeMermaidController: AbortController | null = null;
 let renderGeneration = 0;
 
-function getCurrentTheme(): MermaidThemeMode {
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
-}
-
-function buildMermaidConfig(theme: MermaidThemeMode): MermaidConfig {
+function buildMermaidConfig(theme: ThemeMode): MermaidConfig {
   const fontFamily =
     'ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 

@@ -11,6 +11,7 @@ tags:
   - 排版
 pinned: false
 draft: false
+cover: ./rendering-pipeline.png
 comments: true
 ---
 

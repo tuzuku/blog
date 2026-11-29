@@ -1,8 +1,6 @@
 ---
 import {
-  buildGiscusScriptAttributes,
-  GISCUS_ORIGIN,
-  GISCUS_SCRIPT_SRC,
+  buildGiscusContainerAttributes,
   type GiscusConfig,
   resolveGiscusConfig,
 } from '../lib/giscus';
@@ -16,7 +14,7 @@ interface Props {
 const { config = loadSiteConfig().giscus, enabled = true } = Astro.props;
 const giscusConfig = resolveGiscusConfig(config, enabled);
 const containerAttrs = giscusConfig
-  ? buildGiscusScriptAttributes(giscusConfig, 'light')
+  ? buildGiscusContainerAttributes(giscusConfig)
   : null;
 ---
 
@@ -31,138 +29,7 @@ const containerAttrs = giscusConfig
       <h2 class="mb-6 font-serif text-xl font-semibold tracking-tight text-ink">
         评论
       </h2>
-      <div
-        data-giscus-container
-        data-repo={containerAttrs['data-repo']}
-        data-repo-id={containerAttrs['data-repo-id']}
-        data-category={containerAttrs['data-category']}
-        data-category-id={containerAttrs['data-category-id']}
-        data-mapping={containerAttrs['data-mapping']}
-        data-strict={containerAttrs['data-strict']}
-        data-reactions-enabled={containerAttrs['data-reactions-enabled']}
-        data-emit-metadata={containerAttrs['data-emit-metadata']}
-        data-input-position={containerAttrs['data-input-position']}
-        data-lang={containerAttrs['data-lang']}
-        data-loading={containerAttrs['data-loading']}
-      />
-      <script
-        is:inline
-        define:vars={{
-          giscusOrigin: GISCUS_ORIGIN,
-          giscusScriptSrc: GISCUS_SCRIPT_SRC,
-        }}
-      >
-        (() => {
-          if (window.__tuzukuGiscusLifecycleBound) {
-            return;
-          }
-          window.__tuzukuGiscusLifecycleBound = true;
-
-          let activeController = null;
-
-          const getTheme = () =>
-            document.documentElement.classList.contains('dark')
-              ? 'dark'
-              : 'light';
-
-          const cleanupGiscus = () => {
-            if (activeController) {
-              activeController.abort();
-              activeController = null;
-            }
-          };
-
-          const mountGiscus = () => {
-            cleanupGiscus();
-
-            const container = document.querySelector('[data-giscus-container]');
-            if (!container) {
-              return;
-            }
-
-            const repo = container.getAttribute('data-repo');
-            const repoId = container.getAttribute('data-repo-id');
-            const category = container.getAttribute('data-category');
-            const categoryId = container.getAttribute('data-category-id');
-            if (!repo || !repoId || !category || !categoryId) {
-              return;
-            }
-
-            activeController = new AbortController();
-            const { signal } = activeController;
-
-            const syncGiscusTheme = (event) => {
-              const detailTheme =
-                event && event.detail ? event.detail.theme : null;
-              const theme =
-                detailTheme === 'dark' || detailTheme === 'light'
-                  ? detailTheme
-                  : getTheme();
-              const iframe = container.querySelector('iframe.giscus-frame');
-              if (iframe && iframe.contentWindow) {
-                iframe.contentWindow.postMessage(
-                  { giscus: { setConfig: { theme } } },
-                  giscusOrigin,
-                );
-              }
-            };
-
-            window.addEventListener('theme:change', syncGiscusTheme, {
-              signal,
-            });
-
-            if (container.getAttribute('data-giscus-mounted') === 'true') {
-              return;
-            }
-
-            container.setAttribute('data-giscus-mounted', 'true');
-            container.replaceChildren();
-
-            const script = document.createElement('script');
-            script.src = giscusScriptSrc;
-            script.async = true;
-            script.crossOrigin = 'anonymous';
-            script.setAttribute('data-repo', repo);
-            script.setAttribute('data-repo-id', repoId);
-            script.setAttribute('data-category', category);
-            script.setAttribute('data-category-id', categoryId);
-            script.setAttribute(
-              'data-mapping',
-              container.getAttribute('data-mapping') || 'pathname',
-            );
-            script.setAttribute(
-              'data-strict',
-              container.getAttribute('data-strict') || '0',
-            );
-            script.setAttribute(
-              'data-reactions-enabled',
-              container.getAttribute('data-reactions-enabled') || '1',
-            );
-            script.setAttribute(
-              'data-emit-metadata',
-              container.getAttribute('data-emit-metadata') || '0',
-            );
-            script.setAttribute(
-              'data-input-position',
-              container.getAttribute('data-input-position') || 'top',
-            );
-            script.setAttribute('data-theme', getTheme());
-            script.setAttribute(
-              'data-lang',
-              container.getAttribute('data-lang') || 'zh-CN',
-            );
-            script.setAttribute(
-              'data-loading',
-              container.getAttribute('data-loading') || 'lazy',
-            );
-
-            container.appendChild(script);
-          };
-
-          document.addEventListener('astro:before-swap', cleanupGiscus);
-          document.addEventListener('astro:page-load', mountGiscus);
-        })();
-      </script>
+      <div data-giscus-container {...containerAttrs} />
     </section>
   )
 }

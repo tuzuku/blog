@@ -21,16 +21,49 @@ const latestPosts = publishedPosts.slice(
 
 <BaseLayout>
   <section aria-labelledby="author-intro-heading" class="max-w-[68ch] space-y-6">
-    <div class="space-y-3">
-      <p class="font-mono text-xs tracking-widest text-accent uppercase">
-        {siteConfig.subtitle}
-      </p>
-      <h1
-        id="author-intro-heading"
-        class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl"
-      >
-        你好，我是 {siteConfig.author.name}
-      </h1>
+    <div class="flex items-start gap-4 sm:gap-5">
+      {
+        siteConfig.author.avatar && (
+          <img
+            src={siteConfig.author.avatar}
+            alt={siteConfig.author.name}
+            width="64"
+            height="64"
+            class="mt-1 h-14 w-14 shrink-0 rounded-full border border-border object-cover sm:h-16 sm:w-16"
+          />
+        )
+      }
+      <div class="space-y-3">
+        <p class="font-mono text-xs tracking-widest text-accent uppercase">
+          {siteConfig.subtitle}
+        </p>
+        <h1
+          id="author-intro-heading"
+          class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl"
+        >
+          你好，我是 {siteConfig.author.name}
+        </h1>
+        {
+          siteConfig.author.location && (
+            <p class="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="h-3.5 w-3.5 shrink-0"
+              >
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{siteConfig.author.location}</span>
+            </p>
+          )
+        }
+      </div>
     </div>
 
     <p class="text-base leading-relaxed text-ink-muted sm:text-lg">

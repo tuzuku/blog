@@ -1,18 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
-
-const distDir = path.resolve(process.cwd(), "dist");
-
-function readDistHtml(relativePath: string): string {
-  const fullPath = path.join(distDir, relativePath);
-  expect(
-    existsSync(fullPath),
-    `Expected built file ${relativePath} to exist in dist/ (run "pnpm build" first)`,
-  ).toBe(true);
-  return readFileSync(fullPath, "utf-8");
-}
+import { readDistHtml } from "./helpers";
 
 describe("static build output: homepage shell", () => {
   const siteConfig = loadSiteConfig();

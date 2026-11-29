@@ -1,72 +1,19 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
+import { formatZodIssues, parseStrictDate } from "./validation";
 
-const ISO_DATE_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
-
-function parseValidDateString(raw: string): Date | null {
-  const trimmed = raw.trim();
-  const match = ISO_DATE_PATTERN.exec(trimmed);
-  if (!match) {
-    return null;
+const memoDateSchema = z.unknown().transform((value, ctx) => {
+  const parsed = parseStrictDate(value);
+  if (!parsed) {
+    ctx.addIssue({
+      code: "custom",
+      message:
+        "must be a valid ISO date or timestamp (e.g. 2026-11-28T21:15:00+08:00)",
+    });
+    return z.NEVER;
   }
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const hour = match[4] !== undefined ? Number(match[4]) : 0;
-  const minute = match[5] !== undefined ? Number(match[5]) : 0;
-  const second = match[6] !== undefined ? Number(match[6]) : 0;
-
-  if (
-    month < 1 ||
-    month > 12 ||
-    day < 1 ||
-    day > 31 ||
-    hour > 23 ||
-    minute > 59 ||
-    second > 59
-  ) {
-    return null;
-  }
-
-  const calendarCheck = new Date(Date.UTC(year, month - 1, day));
-  if (
-    calendarCheck.getUTCFullYear() !== year ||
-    calendarCheck.getUTCMonth() !== month - 1 ||
-    calendarCheck.getUTCDate() !== day
-  ) {
-    return null;
-  }
-
-  const normalized = trimmed.replace(" ", "T");
-  const parsed = new Date(normalized);
-  return Number.isNaN(parsed.getTime()) ? null : parsed;
-}
-
-const memoDateSchema = z
-  .union(
-    [
-      z
-        .date()
-        .refine(
-          (date) => !Number.isNaN(date.getTime()),
-          "must be a valid date",
-        ),
-      z
-        .string()
-        .refine(
-          (value) => parseValidDateString(value) !== null,
-          "must be a valid ISO date or timestamp (e.g. 2026-11-28T21:15:00+08:00)",
-        ),
-    ],
-    {
-      error: "must be a valid date or ISO timestamp string",
-    },
-  )
-  .transform((value) =>
-    value instanceof Date ? value : (parseValidDateString(value) as Date),
-  );
+  return parsed;
+});
 
 const memoTagSchema = z.string().trim().min(1, "tag must not be empty");
 
@@ -79,7 +26,6 @@ export const memoFrontmatterSchema = z.object({
       "tags must not contain duplicate values",
     )
     .default([]),
-  draft: z.boolean().default(false),
 });
 
 export type MemoFrontmatter = z.infer<typeof memoFrontmatterSchema>;
@@ -92,14 +38,9 @@ export interface ParsedMemoDocument {
 export function parseMemoFrontmatter(input: unknown): MemoFrontmatter {
   const result = memoFrontmatterSchema.safeParse(input);
   if (!result.success) {
-    const details = result.error.issues
-      .map((issue) => {
-        const fieldPath =
-          issue.path.length > 0 ? issue.path.join(".") : "<root>";
-        return `  - ${fieldPath}: ${issue.message}`;
-      })
-      .join("\n");
-    throw new Error(`Invalid memo frontmatter:\n${details}`);
+    throw new Error(
+      `Invalid memo frontmatter:\n${formatZodIssues(result.error.issues)}`,
+    );
   }
   return result.data;
 }

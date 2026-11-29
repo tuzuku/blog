@@ -1,24 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
-
-const distDir = path.resolve(process.cwd(), "dist");
-
-function readDistHtml(relativePath: string): string {
-  const fullPath = path.join(distDir, relativePath);
-  expect(
-    existsSync(fullPath),
-    `Expected built file ${relativePath} to exist in dist/ (run "pnpm build" first)`,
-  ).toBe(true);
-  return readFileSync(fullPath, "utf-8");
-}
-
-function extractMain(html: string): string {
-  const match = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
-  expect(match).not.toBeNull();
-  return match?.[1] ?? "";
-}
+import { DIST_DIR as distDir, extractMain, readDistHtml } from "./helpers";
 
 describe("static build output: /memos timeline page", () => {
   const siteConfig = loadSiteConfig();
@@ -81,9 +65,12 @@ describe("static build output: /memos timeline page", () => {
 
     const imgTag = imgMatch?.[0] ?? "";
     const assetSrc = imgMatch?.[1] ?? "";
+    expect(assetSrc).toMatch(/\.webp$/i);
     expect(imgTag).toMatch(/\balt="[^"]+"/);
     expect(imgTag).toMatch(/\bwidth="\d+"/);
     expect(imgTag).toMatch(/\bheight="\d+"/);
+    expect(imgTag).toMatch(/\bsrcset="[^"]+\.webp\s+\d+w/i);
+    expect(imgTag).toMatch(/\bsizes="[^"]+"/);
 
     const assetFile = path.join(distDir, assetSrc.replace(/^\//, ""));
     expect(

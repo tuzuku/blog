@@ -1,31 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
-
-const distDir = path.resolve(process.cwd(), "dist");
-
-function resolveDistHtmlPathFromUrl(urlPath: string): string {
-  const decoded = decodeURIComponent(urlPath).replace(/^\/+|\/+$/g, "");
-  return decoded
-    ? path.join(distDir, decoded, "index.html")
-    : path.join(distDir, "index.html");
-}
-
-function readDistHtmlByUrl(urlPath: string): string {
-  const fullPath = resolveDistHtmlPathFromUrl(urlPath);
-  expect(
-    existsSync(fullPath),
-    `Expected built file for route "${urlPath}" at ${path.relative(process.cwd(), fullPath)} (run "pnpm build" first)`,
-  ).toBe(true);
-  return readFileSync(fullPath, "utf-8");
-}
-
-function extractMain(html: string): string {
-  const match = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
-  expect(match).not.toBeNull();
-  return match?.[1] ?? "";
-}
+import {
+  extractMain,
+  readDistHtmlByUrl,
+  resolveDistHtmlPathFromUrl,
+} from "./helpers";
 
 const DEMO_POST_SLUG = "editorial-paper-writing";
 const DEMO_POST_TITLE = "用温暖纸张风搭建纯静态中文技术博客";
@@ -258,13 +239,23 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
     expect(Number(headerTotalMatch?.[1])).toBe(archivedPostTotal);
     expect(archivedPostTotal).toBeGreaterThanOrEqual(1);
 
-    // Published demo post entry shows date, title linking to /posts/<slug>, and category link
+    // Published demo posts appear in strict reverse-chronological order (2026-03-22 before pinned 2026-03-15)
+    expect(mainHtml).toContain("2026-03-22");
     expect(mainHtml).toContain("2026-03-15");
     expect(mainHtml).toContain(`href="/posts/${DEMO_POST_SLUG}"`);
     expect(mainHtml).toContain(DEMO_POST_TITLE);
     expect(mainHtml).toContain(
       `href="/categories/${encodeURIComponent("技术")}"`,
     );
+    const newerArchiveIdx = mainHtml.indexOf(
+      'href="/posts/technical-writing-showcase"',
+    );
+    const olderPinnedArchiveIdx = mainHtml.indexOf(
+      `href="/posts/${DEMO_POST_SLUG}"`,
+    );
+    expect(newerArchiveIdx).toBeGreaterThan(-1);
+    expect(olderPinnedArchiveIdx).toBeGreaterThan(-1);
+    expect(newerArchiveIdx).toBeLessThan(olderPinnedArchiveIdx);
 
     // Draft post strictly excluded
     expect(html).not.toContain(DRAFT_POST_SLUG);

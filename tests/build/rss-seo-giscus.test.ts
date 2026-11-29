@@ -2,17 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
-
-const distDir = path.resolve(process.cwd(), "dist");
-
-function readDistFile(relativePath: string): string {
-  const fullPath = path.join(distDir, relativePath);
-  expect(
-    existsSync(fullPath),
-    `Expected built file ${relativePath} to exist in dist/ (run "pnpm build" first)`,
-  ).toBe(true);
-  return readFileSync(fullPath, "utf-8");
-}
+import { DIST_DIR as distDir, readDistHtml as readDistFile } from "./helpers";
 
 function getMetaContent(
   html: string,
@@ -29,6 +19,16 @@ function getMetaContent(
     "i",
   );
   return html.match(forward)?.[1] ?? html.match(reverse)?.[1] ?? null;
+}
+
+function decodeXmlEntities(xmlText: string): string {
+  return xmlText
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
 }
 
 function getAllMetaContents(
@@ -175,6 +175,30 @@ describe("static build output: SEO, Open Graph, Twitter Cards & default OG asset
       expectedDefaultOgUrl,
     );
   });
+
+  it("prioritizes custom frontmatter cover for og:image and twitter:image on /posts/technical-writing-showcase", () => {
+    const html = readDistFile(`posts/${SECOND_DEMO_POST_SLUG}/index.html`);
+
+    const ogImage = getMetaContent(html, "property", "og:image");
+    const twitterImage = getMetaContent(html, "name", "twitter:image");
+
+    expect(ogImage).not.toBeNull();
+    expect(ogImage).not.toBe(expectedDefaultOgUrl);
+    expect(ogImage).toMatch(
+      new RegExp(
+        `^${siteConfig.siteUrl.replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/_astro/rendering-pipeline[^"]+\\.(png|jpe?g|webp)$`,
+        "i",
+      ),
+    );
+    expect(twitterImage).toBe(ogImage);
+
+    // Referenced cover asset actually exists in dist/
+    const imagePath = new URL(ogImage ?? "").pathname.replace(/^\//, "");
+    expect(
+      existsSync(path.join(distDir, imagePath)),
+      `Expected custom cover OG asset ${imagePath} to exist in dist/`,
+    ).toBe(true);
+  });
 });
 
 describe("static build output: Sitemap", () => {
@@ -249,6 +273,7 @@ describe("static build output: full-content /rss.xml", () => {
       "Expected <content:encoded> with full post HTML for Demo Post #2 in /rss.xml",
     ).not.toBeNull();
     const newestEncodedContent = newestContentMatch?.[1] ?? "";
+    const newestDecodedHtml = decodeXmlEntities(newestEncodedContent);
     expect(newestEncodedContent).toContain("代码高亮与一键复制");
     expect(newestEncodedContent).toContain("同仓配图与原生图片灯箱");
     expect(newestEncodedContent).toContain(
@@ -257,6 +282,29 @@ describe("static build output: full-content /rss.xml", () => {
     expect(newestEncodedContent).not.toContain('src="/_astro/');
     expect(newestEncodedContent).not.toContain("src=&quot;/_astro/");
     expect(newestEncodedContent).not.toContain("&lt;script");
+
+    // RSS strips interactive code-copy UI chrome while keeping clean <pre><code> blocks
+    expect(newestDecodedHtml).not.toContain("code-block-header");
+    expect(newestDecodedHtml).not.toContain("code-block-lang");
+    expect(newestDecodedHtml).not.toContain("code-copy-button");
+    expect(newestDecodedHtml).not.toMatch(/>\s*复制\s*</);
+    expect(newestDecodedHtml).toMatch(/<pre\b[^>]*>\s*<code\b[^>]*>/);
+    expect(newestDecodedHtml).toContain("MarkdownPipelineConfig");
+    expect(newestDecodedHtml).toContain(
+      "<pre><code>pnpm lint &amp;&amp; pnpm check &amp;&amp; pnpm build</code></pre>",
+    );
+
+    // RSS replaces KaTeX MathML+HTML duplicates with clean TeX source
+    expect(newestDecodedHtml).not.toContain("katex-mathml");
+    expect(newestDecodedHtml).not.toContain("katex-html");
+    expect(newestDecodedHtml).not.toContain('class="katex"');
+    expect(newestDecodedHtml).not.toContain('class="katex-display"');
+    expect(newestDecodedHtml).not.toContain("O(nlog⁡n)O(n \\log n)");
+    expect(newestDecodedHtml).toContain("<code>O(n \\log n)</code>");
+    expect(newestDecodedHtml).toContain("<code>e^{i\\pi} + 1 = 0</code>");
+    expect(newestDecodedHtml).toMatch(
+      /<pre class="math-block">[\s\S]*?\\mathcal\{L\}\(\\theta\)[\s\S]*?<\/pre>/,
+    );
 
     // Demo Post #1 (2026-03-15) appears second
     expect(olderItem).toContain(`<title>${DEMO_POST_TITLE}</title>`);

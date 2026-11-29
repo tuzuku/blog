@@ -6,6 +6,23 @@ export type GiscusTheme = "light" | "dark";
 export const GISCUS_ORIGIN = "https://giscus.app";
 export const GISCUS_SCRIPT_SRC = "https://giscus.app/client.js";
 
+export const GISCUS_FORWARDED_ATTRIBUTES = [
+  "data-repo",
+  "data-repo-id",
+  "data-category",
+  "data-category-id",
+  "data-mapping",
+  "data-strict",
+  "data-reactions-enabled",
+  "data-emit-metadata",
+  "data-input-position",
+  "data-lang",
+  "data-loading",
+] as const;
+
+export type GiscusContainerAttribute =
+  (typeof GISCUS_FORWARDED_ATTRIBUTES)[number];
+
 export interface GiscusMountConfig {
   repo: string;
   repoId: string;
@@ -67,10 +84,9 @@ export function resolveGiscusConfig(
   };
 }
 
-export function buildGiscusScriptAttributes(
+export function buildGiscusContainerAttributes(
   config: GiscusMountConfig,
-  theme: GiscusTheme,
-): Record<string, string> {
+): Record<GiscusContainerAttribute, string> {
   return {
     "data-repo": config.repo,
     "data-repo-id": config.repoId,
@@ -81,7 +97,6 @@ export function buildGiscusScriptAttributes(
     "data-reactions-enabled": config.reactionsEnabled,
     "data-emit-metadata": config.emitMetadata,
     "data-input-position": config.inputPosition,
-    "data-theme": theme,
     "data-lang": config.lang,
     "data-loading": config.loading,
   };
