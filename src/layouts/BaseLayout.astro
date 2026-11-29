@@ -1,4 +1,5 @@
 ---
+import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -78,10 +79,20 @@ const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).href;
     <SiteFooter siteConfig={siteConfig} />
 
     <script>
+      import { initCodeCopy } from '../scripts/code-copy';
+      import { initImageLightbox } from '../scripts/image-lightbox';
+      import { initMermaidDiagrams } from '../scripts/mermaid';
       import { initShellControls } from '../scripts/shell-controls';
 
-      initShellControls();
-      document.addEventListener('astro:page-load', initShellControls);
+      const initInteractiveFeatures = () => {
+        initShellControls();
+        initCodeCopy();
+        initImageLightbox();
+        initMermaidDiagrams();
+      };
+
+      initInteractiveFeatures();
+      document.addEventListener('astro:page-load', initInteractiveFeatures);
     </script>
   </body>
 </html>
