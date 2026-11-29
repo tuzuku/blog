@@ -151,6 +151,10 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
       `未找到与「${DRAFT_POST_TITLE}」相关的内容`,
     );
     await expect(dialog.locator("a[data-search-result-link]")).toHaveCount(0);
+
+    // Pressing Escape closes the modal even when the search input has text
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
   });
 
   test("works on mobile viewport in dark mode with zero runtime errors", async ({

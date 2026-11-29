@@ -401,6 +401,11 @@ export function initSearchModal(): void {
   dialog.addEventListener(
     "keydown",
     (event) => {
+      if (event.key === "Escape" && !isComposing && !event.isComposing) {
+        event.preventDefault();
+        closeModal();
+        return;
+      }
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
         return;
       }
