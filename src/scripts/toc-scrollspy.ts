@@ -2,8 +2,13 @@ let activeTocController: AbortController | null = null;
 
 const ACTIVATION_OFFSET_PX = 130;
 
-export function initTocScrollSpy(): void {
+export function cleanupTocScrollSpy(): void {
   activeTocController?.abort();
+  activeTocController = null;
+}
+
+export function initTocScrollSpy(): void {
+  cleanupTocScrollSpy();
   activeTocController = new AbortController();
   const { signal } = activeTocController;
 
@@ -89,17 +94,26 @@ export function initTocScrollSpy(): void {
     return activeSlug;
   };
 
-  let rafPending = false;
+  let rafId: number | null = null;
   const scheduleUpdate = () => {
-    if (rafPending) {
+    if (rafId !== null || signal.aborted) {
       return;
     }
-    rafPending = true;
-    window.requestAnimationFrame(() => {
-      rafPending = false;
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      if (signal.aborted) {
+        return;
+      }
       setActiveSlug(computeActiveHeading());
     });
   };
+
+  signal.addEventListener("abort", () => {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  });
 
   // Run immediately for initial viewport position
   setActiveSlug(computeActiveHeading());

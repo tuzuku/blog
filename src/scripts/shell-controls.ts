@@ -104,10 +104,19 @@ function initMobileMenu(signal: AbortSignal): void {
     },
     { signal },
   );
+
+  signal.addEventListener("abort", () => {
+    setOpen(false);
+  });
+}
+
+export function cleanupShellControls(): void {
+  activeController?.abort();
+  activeController = null;
 }
 
 export function initShellControls(): void {
-  activeController?.abort();
+  cleanupShellControls();
   activeController = new AbortController();
   const { signal } = activeController;
 

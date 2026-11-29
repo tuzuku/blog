@@ -109,6 +109,7 @@ function buildExcerptFragment(excerptHtml: string): DocumentFragment {
 function createResultItemElement(
   item: PagefindResultData,
   onSelect: () => void,
+  signal: AbortSignal,
 ): HTMLLIElement {
   const resultType = resolveResultType(item);
   const title =
@@ -121,7 +122,7 @@ function createResultItemElement(
   link.dataset.searchResultLink = "";
   link.className =
     "group block rounded-lg border border-border bg-surface/40 p-3.5 transition-colors hover:border-accent/50 hover:bg-surface focus-visible:border-accent focus-visible:bg-surface";
-  link.addEventListener("click", onSelect);
+  link.addEventListener("click", onSelect, { signal });
 
   const headerRow = document.createElement("div");
   headerRow.className = "flex items-center gap-2";
@@ -161,8 +162,13 @@ function createResultItemElement(
   return li;
 }
 
-export function initSearchModal(): void {
+export function cleanupSearchModal(): void {
   activeController?.abort();
+  activeController = null;
+}
+
+export function initSearchModal(): void {
+  cleanupSearchModal();
   activeController = new AbortController();
   const { signal } = activeController;
 
@@ -239,7 +245,7 @@ export function initSearchModal(): void {
     statusEl.textContent = LOADING_STATUS;
 
     const pagefind = await loadPagefind();
-    if (seq !== searchSequence || !dialog.open) {
+    if (signal.aborted || seq !== searchSequence || !dialog.open) {
       return;
     }
 
@@ -251,14 +257,14 @@ export function initSearchModal(): void {
 
     try {
       const response = await pagefind.search(query);
-      if (seq !== searchSequence || !dialog.open) {
+      if (signal.aborted || seq !== searchSequence || !dialog.open) {
         return;
       }
 
       const items = await Promise.all(
         response.results.slice(0, MAX_RESULTS).map((result) => result.data()),
       );
-      if (seq !== searchSequence || !dialog.open) {
+      if (signal.aborted || seq !== searchSequence || !dialog.open) {
         return;
       }
 
@@ -277,12 +283,12 @@ export function initSearchModal(): void {
       const fragment = document.createDocumentFragment();
       for (const item of items) {
         fragment.appendChild(
-          createResultItemElement(item, () => closeModal(false)),
+          createResultItemElement(item, () => closeModal(false), signal),
         );
       }
       resultsEl.appendChild(fragment);
     } catch {
-      if (seq !== searchSequence || !dialog.open) {
+      if (signal.aborted || seq !== searchSequence || !dialog.open) {
         return;
       }
       resultsEl.replaceChildren();
@@ -459,11 +465,8 @@ export function initSearchModal(): void {
     { signal },
   );
 
-  document.addEventListener(
-    "astro:before-swap",
-    () => {
-      closeModal(false);
-    },
-    { signal },
-  );
+  signal.addEventListener("abort", () => {
+    searchSequence += 1;
+    closeModal(false);
+  });
 }

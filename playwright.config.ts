@@ -28,7 +28,7 @@ export default defineConfig({
     command:
       "pnpm exec astro preview --host 127.0.0.1 --port 4321 --ignore-lock",
     url: "http://127.0.0.1:4321",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 60_000,
     env: {
       ASTRO_TELEMETRY_DISABLED: "1",

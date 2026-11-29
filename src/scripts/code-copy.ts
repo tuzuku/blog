@@ -36,8 +36,13 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export function initCodeCopy(): void {
+export function cleanupCodeCopy(): void {
   activeCopyController?.abort();
+  activeCopyController = null;
+}
+
+export function initCodeCopy(): void {
+  cleanupCodeCopy();
   activeCopyController = new AbortController();
   const { signal } = activeCopyController;
 
@@ -86,6 +91,9 @@ export function initCodeCopy(): void {
         }
 
         const resetTimer = window.setTimeout(() => {
+          if (signal.aborted) {
+            return;
+          }
           delete button.dataset.copied;
           button.setAttribute("aria-label", "复制代码");
           if (labelEl) {
