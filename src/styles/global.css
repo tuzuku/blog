@@ -147,3 +147,25 @@ html.dark {
   border-inline-start-color: var(--color-accent);
   font-weight: 500;
 }
+
+.search-dialog::backdrop {
+  background-color: rgba(24, 21, 18, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+html.dark .search-dialog::backdrop {
+  background-color: rgba(8, 8, 7, 0.72);
+}
+
+input[data-search-input]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-excerpt mark {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 600;
+  border-radius: 0.2rem;
+  padding-inline: 0.15em;
+}

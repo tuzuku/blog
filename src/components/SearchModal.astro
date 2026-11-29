@@ -1,0 +1,86 @@
+---
+---
+
+<dialog
+  id="site-search-dialog"
+  data-search-dialog
+  data-pagefind-ignore
+  aria-labelledby="site-search-title"
+  class="search-dialog mx-auto mt-[8vh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-xl border border-border bg-paper p-0 text-ink shadow-2xl sm:mt-[12vh]"
+>
+  <div class="flex max-h-[76vh] flex-col">
+    <h2 id="site-search-title" class="sr-only">站内全文搜索</h2>
+
+    <div class="flex items-center gap-3 border-b border-border bg-paper px-4 py-3.5 sm:px-5">
+      <svg
+        class="h-4 w-4 shrink-0 text-ink-muted"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+
+      <input
+        type="search"
+        data-search-input
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        placeholder="搜索文章或动态，支持中文与英文关键词…"
+        aria-label="搜索文章或动态"
+        class="min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-muted/75 focus:outline-none"
+      />
+
+      <button
+        type="button"
+        data-search-clear
+        hidden
+        aria-label="清空搜索关键词"
+        class="inline-flex h-7 cursor-pointer items-center rounded px-2 text-xs text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+      >
+        清空
+      </button>
+
+      <button
+        type="button"
+        data-search-close
+        aria-label="关闭搜索弹窗"
+        class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface/60 px-2 font-mono text-[11px] text-ink-muted transition-colors hover:border-accent/50 hover:text-ink"
+      >
+        <span>ESC</span>
+      </button>
+    </div>
+
+    <div class="min-h-40 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+      <p
+        data-search-status
+        aria-live="polite"
+        class="mb-3 font-mono text-xs text-ink-muted"
+      >
+        输入关键词检索已发布文章与动态
+      </p>
+
+      <ul data-search-results class="space-y-2.5"></ul>
+    </div>
+
+    <div class="flex items-center justify-between gap-4 border-t border-border bg-surface/50 px-4 py-2.5 font-mono text-[11px] text-ink-muted sm:px-5">
+      <span>↑↓ 切换 · Enter 跳转 · ESC 关闭</span>
+      <span>Pagefind 全文索引</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { initSearchModal } from '../scripts/search-modal';
+
+  initSearchModal();
+  document.addEventListener('astro:page-load', initSearchModal);
+</script>
