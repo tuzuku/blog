@@ -1,6 +1,7 @@
 ---
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import { render } from 'astro:content';
+import GiscusComments from '../../components/GiscusComments.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
@@ -43,12 +44,27 @@ const formattedPubDate = formatPostDate(post.data.pubDate);
 const formattedUpdatedDate = post.data.updatedDate
   ? formatPostDate(post.data.updatedDate)
   : null;
+const coverOgImage = post.data.cover
+  ? await getImage({
+      src: post.data.cover,
+      width: Math.min(post.data.cover.width, 1200),
+      format:
+        post.data.cover.format === 'jpg' || post.data.cover.format === 'jpeg'
+          ? 'jpeg'
+          : 'png',
+    })
+  : undefined;
 ---
 
 <BaseLayout
   title={post.data.title}
   description={post.data.description}
   mainClass={tocHeadings.length > 0 ? 'max-w-5xl' : 'max-w-4xl'}
+  ogType="article"
+  ogImage={coverOgImage?.src}
+  publishedTime={post.data.pubDate}
+  modifiedTime={post.data.updatedDate}
+  tags={post.data.tags}
 >
   <div
     class:list={[
@@ -197,6 +213,8 @@ const formattedUpdatedDate = post.data.updatedDate
           </a>
         </div>
       </footer>
+
+      <GiscusComments enabled={post.data.comments} />
     </article>
 
     <TableOfContents headings={tocHeadings} variant="desktop" />

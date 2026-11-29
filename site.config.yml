@@ -46,7 +46,7 @@ pagination:
   postsPerPage: 10
   memosPerPage: 15
 
-defaultOgImage: /og-default.svg
+defaultOgImage: /og-default.png
 
 # Giscus 评论参数（enabled 为 false 或参数留空时文章页自动优雅隐藏评论区）
 giscus:
