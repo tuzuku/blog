@@ -1,6 +1,14 @@
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
+import {
+  rehypeCallouts,
+  rehypeCodeBlocks,
+  rehypeMermaid,
+} from "./src/lib/markdown-plugins";
 import { loadSiteConfig } from "./src/lib/site-config";
 
 const siteConfig = loadSiteConfig();
@@ -11,5 +19,27 @@ export default defineConfig({
   integrations: [mdx()],
   vite: {
     plugins: [tailwindcss()],
+  },
+  markdown: {
+    syntaxHighlight: {
+      type: "shiki",
+      excludeLangs: ["math", "mermaid"],
+    },
+    shikiConfig: {
+      themes: {
+        light: "vitesse-light",
+        dark: "vitesse-dark",
+      },
+      defaultColor: false,
+    },
+    processor: unified({
+      remarkPlugins: [remarkMath],
+      rehypePlugins: [
+        rehypeKatex,
+        rehypeCallouts,
+        rehypeMermaid,
+        rehypeCodeBlocks,
+      ],
+    }),
   },
 });
