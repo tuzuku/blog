@@ -1,0 +1,158 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse as parseYaml } from "yaml";
+import { z } from "zod";
+
+const nonEmptyString = z.string().trim().min(1, "must not be empty");
+
+const httpUrlSchema = nonEmptyString.refine((value) => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}, "must be a valid http(s) URL");
+
+const hrefSchema = nonEmptyString.refine((value) => {
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(value);
+    return (
+      parsed.protocol === "http:" ||
+      parsed.protocol === "https:" ||
+      parsed.protocol === "mailto:"
+    );
+  } catch {
+    return false;
+  }
+}, "must be a root-relative path or a valid http(s)/mailto URL");
+
+const positiveInt = z
+  .number()
+  .int("must be an integer")
+  .min(1, "must be at least 1");
+
+const navItemSchema = z.object({
+  label: nonEmptyString,
+  href: hrefSchema,
+});
+
+const socialIconSchema = z.enum([
+  "github",
+  "email",
+  "rss",
+  "x",
+  "mastodon",
+  "web",
+]);
+
+const socialItemSchema = z.object({
+  label: nonEmptyString,
+  href: hrefSchema,
+  icon: socialIconSchema.default("web"),
+});
+
+const authorSchema = z.object({
+  name: nonEmptyString.default("tuzuku"),
+  bio: nonEmptyString,
+  avatar: nonEmptyString.optional(),
+  location: nonEmptyString.optional(),
+});
+
+const paginationSchema = z.object({
+  homePostsCount: positiveInt,
+  homeMemosCount: positiveInt,
+  postsPerPage: positiveInt,
+  memosPerPage: positiveInt,
+});
+
+const giscusSchema = z.object({
+  enabled: z.boolean().default(false),
+  repo: z.string().default(""),
+  repoId: z.string().default(""),
+  category: z.string().default(""),
+  categoryId: z.string().default(""),
+  mapping: nonEmptyString.default("pathname"),
+  lang: nonEmptyString.default("zh-CN"),
+});
+
+export const siteConfigSchema = z.object({
+  title: nonEmptyString,
+  subtitle: nonEmptyString,
+  description: nonEmptyString,
+  siteUrl: httpUrlSchema,
+  lang: nonEmptyString.default("zh-CN"),
+  author: authorSchema,
+  nav: z
+    .array(navItemSchema)
+    .min(1, "must define at least one navigation item"),
+  categories: z
+    .array(nonEmptyString)
+    .min(1, "must define at least one category")
+    .refine(
+      (items) => new Set(items).size === items.length,
+      "categories must not contain duplicate names",
+    ),
+  socials: z.array(socialItemSchema).default([]),
+  pagination: paginationSchema,
+  defaultOgImage: nonEmptyString,
+  giscus: giscusSchema.default({
+    enabled: false,
+    repo: "",
+    repoId: "",
+    category: "",
+    categoryId: "",
+    mapping: "pathname",
+    lang: "zh-CN",
+  }),
+});
+
+export type SiteConfig = z.infer<typeof siteConfigSchema>;
+export type NavItem = z.infer<typeof navItemSchema>;
+export type SocialItem = z.infer<typeof socialItemSchema>;
+export type SocialIcon = z.infer<typeof socialIconSchema>;
+
+export function parseSiteConfig(rawYaml: string): SiteConfig {
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(rawYaml);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid site.config.yml YAML syntax: ${detail}`);
+  }
+
+  const result = siteConfigSchema.safeParse(parsed);
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => {
+        const fieldPath =
+          issue.path.length > 0 ? issue.path.join(".") : "<root>";
+        return `  - ${fieldPath}: ${issue.message}`;
+      })
+      .join("\n");
+    throw new Error(`Invalid site.config.yml configuration:\n${details}`);
+  }
+
+  return result.data;
+}
+
+function resolveDefaultConfigPath(): string {
+  const fromCwd = path.resolve(process.cwd(), "site.config.yml");
+  if (existsSync(fromCwd)) {
+    return fromCwd;
+  }
+  return fileURLToPath(new URL("../../site.config.yml", import.meta.url));
+}
+
+export function loadSiteConfig(configPath?: string): SiteConfig {
+  const targetPath = configPath ?? resolveDefaultConfigPath();
+  if (!existsSync(targetPath)) {
+    throw new Error(`Site configuration file not found at: ${targetPath}`);
+  }
+  const rawYaml = readFileSync(targetPath, "utf-8");
+  return parseSiteConfig(rawYaml);
+}

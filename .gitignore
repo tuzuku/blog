@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output & Astro generated types
+dist/
+.astro/
+
+# Git worktrees
+.worktrees/
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# OS & editor files
+.DS_Store
+
+# Environment variables
+.env
+.env.*
+!.env.example

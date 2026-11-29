@@ -1,0 +1,76 @@
+---
+import '../styles/global.css';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { loadSiteConfig } from '../lib/site-config';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const siteConfig = loadSiteConfig();
+const { title, description = siteConfig.description } = Astro.props;
+
+const pageTitle = title ? `${title} · ${siteConfig.title}` : siteConfig.title;
+const canonicalBase = Astro.site ?? new URL(siteConfig.siteUrl);
+const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).href;
+---
+
+<!doctype html>
+<html lang={siteConfig.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      (() => {
+        const storageKey = 'theme';
+        let stored = null;
+        try {
+          stored = localStorage.getItem(storageKey);
+        } catch {
+          stored = null;
+        }
+        const prefersDark = window.matchMedia(
+          '(prefers-color-scheme: dark)',
+        ).matches;
+        const theme =
+          stored === 'dark' || stored === 'light'
+            ? stored
+            : prefersDark
+              ? 'dark'
+              : 'light';
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <slot name="head" />
+  </head>
+  <body class="flex min-h-screen flex-col bg-paper text-ink antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
+    >
+      跳至正文
+    </a>
+
+    <SiteHeader siteConfig={siteConfig} currentPath={Astro.url.pathname} />
+
+    <main id="main-content" class="mx-auto w-full max-w-4xl flex-1 px-5 pt-12 sm:px-8 sm:pt-16">
+      <slot />
+    </main>
+
+    <SiteFooter siteConfig={siteConfig} />
+
+    <script>
+      import { initShellControls } from '../scripts/shell-controls';
+
+      initShellControls();
+      document.addEventListener('astro:page-load', initShellControls);
+    </script>
+  </body>
+</html>
