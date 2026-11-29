@@ -1,0 +1,211 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import TableOfContents from '../../components/TableOfContents.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  extractTocHeadings,
+  formatPostDate,
+  getCategoryUrl,
+  getPostUrl,
+  getTagUrl,
+} from '../../lib/post-utils';
+import {
+  getAdjacentPublishedPosts,
+  getPostReadingStats,
+  getPublishedPosts,
+  type PostEntry,
+} from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post) => {
+    const { prev, next } = getAdjacentPublishedPosts(posts, post.id);
+    return {
+      params: { slug: post.id },
+      props: { post, prevPost: prev, nextPost: next },
+    };
+  });
+}
+
+interface Props {
+  post: PostEntry;
+  prevPost: PostEntry | null;
+  nextPost: PostEntry | null;
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+
+const tocHeadings = extractTocHeadings(headings);
+const stats = getPostReadingStats(post);
+const formattedPubDate = formatPostDate(post.data.pubDate);
+const formattedUpdatedDate = post.data.updatedDate
+  ? formatPostDate(post.data.updatedDate)
+  : null;
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  mainClass={tocHeadings.length > 0 ? 'max-w-5xl' : 'max-w-4xl'}
+>
+  <div
+    class:list={[
+      tocHeadings.length > 0
+        ? 'lg:grid lg:grid-cols-[minmax(0,68ch)_14rem] lg:items-start lg:justify-between lg:gap-12'
+        : 'max-w-[68ch]',
+    ]}
+  >
+    <article class="min-w-0 max-w-[68ch]">
+      <header class="mb-8 border-b border-border pb-7">
+        <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
+          <a
+            href={getCategoryUrl(post.data.category)}
+            class="inline-flex items-center rounded-md bg-accent-soft px-2.5 py-1 font-medium text-accent transition-colors hover:bg-accent hover:text-paper"
+          >
+            {post.data.category}
+          </a>
+          {
+            post.data.pinned && (
+              <span class="inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 font-mono text-[11px] text-ink-muted">
+                置顶
+              </span>
+            )
+          }
+        </div>
+
+        <h1 class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+          {post.data.title}
+        </h1>
+
+        <p class="mt-4 text-base leading-relaxed text-ink-muted">
+          {post.data.description}
+        </p>
+
+        <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-ink-muted">
+          <span>
+            发布于{' '}
+            <time datetime={post.data.pubDate.toISOString()}>
+              {formattedPubDate}
+            </time>
+          </span>
+          {
+            formattedUpdatedDate && post.data.updatedDate && (
+              <span>
+                更新于{' '}
+                <time datetime={post.data.updatedDate.toISOString()}>
+                  {formattedUpdatedDate}
+                </time>
+              </span>
+            )
+          }
+          <span>共 {stats.words} 字</span>
+          <span>约 {stats.minutes} 分钟阅读</span>
+        </div>
+
+        {
+          post.data.tags.length > 0 && (
+            <ul
+              aria-label="文章标签"
+              class="mt-4 flex flex-wrap items-center gap-2"
+            >
+              {post.data.tags.map((tag) => (
+                <li>
+                  <a
+                    href={getTagUrl(tag)}
+                    class="inline-flex items-center rounded-md border border-border bg-surface/60 px-2.5 py-0.5 text-xs text-ink-muted transition-colors hover:border-accent/50 hover:text-accent"
+                  >
+                    #{tag}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </header>
+
+      {
+        post.data.cover && (
+          <figure class="mb-8 overflow-hidden rounded-lg border border-border">
+            <Image
+              src={post.data.cover}
+              alt={post.data.title}
+              class="h-auto w-full object-cover"
+            />
+          </figure>
+        )
+      }
+
+      <TableOfContents headings={tocHeadings} variant="mobile" />
+
+      <div class="prose max-w-none">
+        <Content />
+      </div>
+
+      <footer class="mt-14 border-t border-border pt-8">
+        {
+          (prevPost || nextPost) && (
+            <nav
+              aria-label="文章上下篇导航"
+              class="grid gap-4 sm:grid-cols-2"
+            >
+              <div>
+                {prevPost && (
+                  <a
+                    href={getPostUrl(prevPost.id)}
+                    rel="prev"
+                    class="group flex h-full flex-col rounded-lg border border-border bg-surface/40 p-4 transition-colors hover:border-accent/50 hover:bg-surface"
+                  >
+                    <span class="font-mono text-xs text-ink-muted">
+                      ← 上一篇
+                    </span>
+                    <span class="mt-1.5 font-serif text-base font-medium text-ink transition-colors group-hover:text-accent">
+                      {prevPost.data.title}
+                    </span>
+                  </a>
+                )}
+              </div>
+
+              <div class="sm:text-right">
+                {nextPost && (
+                  <a
+                    href={getPostUrl(nextPost.id)}
+                    rel="next"
+                    class="group flex h-full flex-col rounded-lg border border-border bg-surface/40 p-4 transition-colors hover:border-accent/50 hover:bg-surface sm:items-end"
+                  >
+                    <span class="font-mono text-xs text-ink-muted">
+                      下一篇 →
+                    </span>
+                    <span class="mt-1.5 font-serif text-base font-medium text-ink transition-colors group-hover:text-accent">
+                      {nextPost.data.title}
+                    </span>
+                  </a>
+                )}
+              </div>
+            </nav>
+          )
+        }
+
+        <div class:list={[prevPost || nextPost ? 'mt-6' : undefined]}>
+          <a
+            href="/posts"
+            class="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-accent"
+          >
+            <span>←</span>
+            <span>返回全部文章</span>
+          </a>
+        </div>
+      </footer>
+    </article>
+
+    <TableOfContents headings={tocHeadings} variant="desktop" />
+  </div>
+
+  <script>
+    import { initTocScrollSpy } from '../../scripts/toc-scrollspy';
+
+    initTocScrollSpy();
+    document.addEventListener('astro:page-load', initTocScrollSpy);
+  </script>
+</BaseLayout>

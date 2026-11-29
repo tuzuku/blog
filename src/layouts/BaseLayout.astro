@@ -7,10 +7,15 @@ import { loadSiteConfig } from '../lib/site-config';
 interface Props {
   title?: string;
   description?: string;
+  mainClass?: string;
 }
 
 const siteConfig = loadSiteConfig();
-const { title, description = siteConfig.description } = Astro.props;
+const {
+  title,
+  description = siteConfig.description,
+  mainClass = 'max-w-4xl',
+} = Astro.props;
 
 const pageTitle = title ? `${title} · ${siteConfig.title}` : siteConfig.title;
 const canonicalBase = Astro.site ?? new URL(siteConfig.siteUrl);
@@ -60,7 +65,13 @@ const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).href;
 
     <SiteHeader siteConfig={siteConfig} currentPath={Astro.url.pathname} />
 
-    <main id="main-content" class="mx-auto w-full max-w-4xl flex-1 px-5 pt-12 sm:px-8 sm:pt-16">
+    <main
+      id="main-content"
+      class:list={[
+        'mx-auto w-full flex-1 px-5 pt-12 sm:px-8 sm:pt-16',
+        mainClass,
+      ]}
+    >
       <slot />
     </main>
 

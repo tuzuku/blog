@@ -1,0 +1,74 @@
+---
+import type { TocHeading } from '../lib/post-utils';
+
+interface Props {
+  headings: readonly TocHeading[];
+  variant: 'desktop' | 'mobile';
+}
+
+const { headings, variant } = Astro.props;
+---
+
+{
+  headings.length > 0 && variant === 'mobile' && (
+    <details
+      data-toc-mobile
+      class="mb-8 rounded-lg border border-border bg-surface/60 lg:hidden"
+    >
+      <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink select-none">
+        <span>文章目录</span>
+        <span class="font-mono text-xs text-ink-muted">
+          {headings.length} 节
+        </span>
+      </summary>
+      <nav
+        aria-label="文章目录（移动端）"
+        class="border-t border-border px-4 py-3"
+      >
+        <ul class="space-y-1.5 text-sm">
+          {headings.map((heading) => (
+            <li class={heading.depth === 3 ? 'pl-4' : undefined}>
+              <a
+                href={`#${heading.slug}`}
+                data-toc-link={heading.slug}
+                class="block py-1 text-ink-muted transition-colors hover:text-accent"
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </details>
+  )
+}
+
+{
+  headings.length > 0 && variant === 'desktop' && (
+    <aside aria-label="文章目录" class="hidden lg:block">
+      <div class="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
+        <p class="mb-3 font-mono text-xs tracking-widest text-ink-muted uppercase">
+          目录
+        </p>
+        <nav data-toc-desktop aria-label="文章目录">
+          <ul class="border-l border-border text-sm">
+            {headings.map((heading) => (
+              <li>
+                <a
+                  href={`#${heading.slug}`}
+                  data-toc-link={heading.slug}
+                  class:list={[
+                    '-ml-px block border-l-2 border-transparent py-1.5 text-[13px] leading-snug text-ink-muted transition-colors hover:border-border hover:text-ink',
+                    heading.depth === 3 ? 'pl-6' : 'pl-3.5',
+                  ]}
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </aside>
+  )
+}

@@ -1,0 +1,90 @@
+---
+interface Props {
+  currentPage: number;
+  lastPage: number;
+  prevUrl?: string;
+  nextUrl?: string;
+  basePath: string;
+}
+
+const { currentPage, lastPage, prevUrl, nextUrl, basePath } = Astro.props;
+
+const pageNumbers = Array.from({ length: lastPage }, (_, index) => index + 1);
+
+function getPageHref(pageNumber: number): string {
+  return pageNumber === 1 ? basePath : `${basePath}/${pageNumber}`;
+}
+---
+
+{
+  lastPage > 1 && (
+    <nav
+      aria-label="文章分页"
+      class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-sm"
+    >
+      <div>
+        {prevUrl ? (
+          <a
+            href={prevUrl}
+            rel="prev"
+            class="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/50 px-3 py-1.5 text-ink transition-colors hover:border-accent/50 hover:text-accent"
+          >
+            <span>←</span>
+            <span>上一页</span>
+          </a>
+        ) : (
+          <span
+            aria-disabled="true"
+            class="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-3 py-1.5 text-ink-muted/50"
+          >
+            <span>←</span>
+            <span>上一页</span>
+          </span>
+        )}
+      </div>
+
+      <ol class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+        {pageNumbers.map((pageNumber) => {
+          const isCurrent = pageNumber === currentPage;
+          return (
+            <li>
+              <a
+                href={getPageHref(pageNumber)}
+                aria-current={isCurrent ? 'page' : undefined}
+                class:list={[
+                  'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2.5 transition-colors',
+                  isCurrent
+                    ? 'bg-accent font-medium text-paper'
+                    : 'border border-border bg-surface/40 text-ink-muted hover:border-accent/50 hover:text-accent',
+                ]}
+              >
+                {pageNumber}
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+
+      <div>
+        {nextUrl ? (
+          <a
+            href={nextUrl}
+            rel="next"
+            class="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/50 px-3 py-1.5 text-ink transition-colors hover:border-accent/50 hover:text-accent"
+          >
+            <span>下一页</span>
+            <span>→</span>
+          </a>
+        ) : (
+          <span
+            aria-disabled="true"
+            class="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-3 py-1.5 text-ink-muted/50"
+          >
+            <span>下一页</span>
+            <span>→</span>
+          </span>
+        )}
+      </div>
+    </nav>
+  )
+}
