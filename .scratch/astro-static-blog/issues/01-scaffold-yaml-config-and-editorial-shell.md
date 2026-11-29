@@ -4,11 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] 项目使用 `pnpm`、Astro 纯静态输出模式、Tailwind CSS v4（Vite 插件接入）与 Typography 插件、TypeScript strict 模式和 Biome，且不引入 React/Preact/Vue/Svelte 等前端框架运行时
-- [ ] 根目录提供单一 YAML 站点配置文件，同时被 Astro 框架配置入口（读取根 URL 等）与页面内容层消费，日常修改站点身份、导航、预设分类与社交链接无需编辑代码
-- [ ] 站点配置读取层对 YAML 进行 Zod 强校验，针对缺失必填项、非法 URL 或非法分页参数在测试和构建前给出清晰报错
-- [ ] 全站采用 Editorial Paper 双色视觉（暖米白亮底 / 暖炭灰暗底 + 陶土暖色点缀 + 系统原生字体栈），默认跟随系统偏好，支持顶部按钮手动切换并在刷新后保持选择且暗色首屏无白屏闪烁
-- [ ] 提供响应式顶部导航（首页、文章、动态、归档、关于、主题切换与移动端菜单）、带个人简介与社交入口的首页壳，以及由纯 Markdown 驱动的 `/about` 页面
-- [ ] 具备可运行的 Vitest 测试（覆盖 YAML 配置正反用例及真实 `pnpm build` 产物的静态页面断言）与 Playwright 预览服务冒烟测试（验证双色切换与刷新持久化），且 Biome、`astro check`、`pnpm build` 与全部测试均通过
+- [x] 项目使用 `pnpm`、Astro 纯静态输出模式、Tailwind CSS v4（Vite 插件接入）与 Typography 插件、TypeScript strict 模式和 Biome，且不引入 React/Preact/Vue/Svelte 等前端框架运行时
+- [x] 根目录提供单一 YAML 站点配置文件，同时被 Astro 框架配置入口（读取根 URL 等）与页面内容层消费，日常修改站点身份、导航、预设分类与社交链接无需编辑代码
+- [x] 站点配置读取层对 YAML 进行 Zod 强校验，针对缺失必填项、非法 URL 或非法分页参数在测试和构建前给出清晰报错
+- [x] 全站采用 Editorial Paper 双色视觉（暖米白亮底 / 暖炭灰暗底 + 陶土暖色点缀 + 系统原生字体栈），默认跟随系统偏好，支持顶部按钮手动切换并在刷新后保持选择且暗色首屏无白屏闪烁
+- [x] 提供响应式顶部导航（首页、文章、动态、归档、关于、主题切换与移动端菜单）、带个人简介与社交入口的首页壳，以及由纯 Markdown 驱动的 `/about` 页面
+- [x] 具备可运行的 Vitest 测试（覆盖 YAML 配置正反用例及真实 `pnpm build` 产物的静态页面断言）与 Playwright 预览服务冒烟测试（验证双色切换与刷新持久化），且 Biome、`astro check`、`pnpm build` 与全部测试均通过
+
+## Comments
+
+- 2026-11-30: Merged into `feat/astro-static-blog` (`3a985e9`), refined in code-review fix (`e236f90`), all gates passing.

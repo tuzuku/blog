@@ -4,10 +4,14 @@
 
 **Blocked by:** 03: 分类、标签与按年归档聚合浏览; 08: Astro View Transitions 全局过渡与跨页交互生命周期收敛
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] 提供 GitHub Actions 持续集成与部署工作流，监听 `main` 分支 push 与 Pull Request，并配置并发取消机制与最小权限
-- [ ] 工作流按顺序执行依赖缓存/安装、Biome 校验、`astro check`、含 Pagefind 的完整静态构建以及自动化测试，任意门禁失败即阻断部署
-- [ ] 门禁通过后通过官方 `cloudflare/wrangler-action` 发布静态构建产物至 Cloudflare Pages：`main` 分支部署生产环境，Pull Request 部署分支预览环境，凭证与项目名全部通过 Secrets/Variables 注入
-- [ ] 提供清晰简洁的上线配置清单与本地开发说明文档，涵盖 Cloudflare API Token / Account ID / 项目名配置、根 YAML 正式域名修改、Giscus Public 仓库与 Discussions 启用步骤及演示内容清理提示
-- [ ] 本地完整执行工作流对应的全部校验与测试命令（Biome、`astro check`、构建含 Pagefind、Vitest 与 Playwright E2E）全部绿灯通过
+- [x] 提供 GitHub Actions 持续集成与部署工作流，监听 `main` 分支 push 与 Pull Request，并配置并发取消机制与最小权限
+- [x] 工作流按顺序执行依赖缓存/安装、Biome 校验、`astro check`、含 Pagefind 的完整静态构建以及自动化测试，任意门禁失败即阻断部署
+- [x] 门禁通过后通过官方 `cloudflare/wrangler-action` 发布静态构建产物至 Cloudflare Pages：`main` 分支部署生产环境，Pull Request 部署分支预览环境，凭证与项目名全部通过 Secrets/Variables 注入
+- [x] 提供清晰简洁的上线配置清单与本地开发说明文档，涵盖 Cloudflare API Token / Account ID / 项目名配置、根 YAML 正式域名修改、Giscus Public 仓库与 Discussions 启用步骤及演示内容清理提示
+- [x] 本地完整执行工作流对应的全部校验与测试命令（Biome、`astro check`、构建含 Pagefind、Vitest 与 Playwright E2E）全部绿灯通过
+
+## Comments
+
+- 2026-11-30: Merged into `feat/astro-static-blog` (`1a4d78a`), verified in `e236f90`.

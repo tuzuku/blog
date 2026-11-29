@@ -1,6 +1,6 @@
 # Astro 静态个人博客（技术长文 + 微博客 Memos）
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 
@@ -161,3 +161,7 @@ Status: ready-for-agent
 - **Cloudflare Pages 上线配置清单**：交付时应附带一份简洁的上线清单，说明需在 GitHub 仓库配置的 Secrets/Variables（Cloudflare API Token、Account ID、Cloudflare Pages 项目名）以及在根 YAML 配置文件中更新正式域名与 Giscus 参数的步骤。
 - **本地环境基线**：本机已验证具备 Node `v24` 与 `pnpm`，初始化仓库与 CI 环境应与现代 LTS/Active Node 保持兼容。
 - **演示内容定位**：初版内置的 2 篇演示长文与 3 条演示 Memos 仅用于验收完整排版与功能，上线前作者可直接删除或替换为正式内容。
+
+## Comments
+
+- 2026-11-30: Resolved on integration branch `feat/astro-static-blog` (`e236f90`). All 9 tickets implemented via TDD, merged, reviewed across both Standards and Spec axes, and verified green (`pnpm lint`, `pnpm check`, `pnpm build`, 69/69 Vitest, 30/30 Playwright E2E).
