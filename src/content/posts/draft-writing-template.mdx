@@ -1,0 +1,23 @@
+---
+title: 草稿写作模板（仅本地预览可见）
+description: 一篇带有 draft 标记的 MDX 草稿示例，用于本地写作参考并验证草稿在生产构建中自动隐藏。
+pubDate: 2026-03-25
+category: 随笔
+tags:
+  - 草稿
+  - 模板
+pinned: true
+draft: true
+comments: true
+---
+
+export const mdxStatus = "MDX 长文内容管线已就绪";
+
+这是一篇标记为 `draft: true` 的草稿长文（使用 `.mdx` 扩展名）。
+
+## 本地开发与生产构建差异
+
+- 在本地运行 `pnpm dev` 时，你可以直接预览这篇草稿的排版与目录效果。
+- 在生产构建 `pnpm build` 时，这篇草稿不会出现在首页、`/posts` 分页列表、上下篇导航或任何 `dist/posts/` 静态产物中。
+
+当前状态：**{mdxStatus}**。

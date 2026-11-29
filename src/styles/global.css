@@ -132,3 +132,18 @@ html.dark {
 .prose :not(pre) > code::after {
   content: none;
 }
+
+.prose :is(h2, h3, h4) {
+  scroll-margin-top: 5.5rem;
+}
+
+.prose img {
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+}
+
+[data-toc-link][aria-current="location"] {
+  color: var(--color-accent);
+  border-inline-start-color: var(--color-accent);
+  font-weight: 500;
+}

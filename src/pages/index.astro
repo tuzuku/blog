@@ -1,9 +1,16 @@
 ---
+import PostCard from '../components/PostCard.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPublishedPosts } from '../lib/posts';
 import { loadSiteConfig } from '../lib/site-config';
 
 const siteConfig = loadSiteConfig();
+const publishedPosts = await getPublishedPosts();
+const latestPosts = publishedPosts.slice(
+  0,
+  siteConfig.pagination.homePostsCount,
+);
 ---
 
 <BaseLayout>
@@ -53,22 +60,35 @@ const siteConfig = loadSiteConfig();
 
   <hr class="my-12 border-border" />
 
-  <section aria-labelledby="reading-guide-heading" class="max-w-[68ch] space-y-4">
-    <h2
-      id="reading-guide-heading"
-      class="font-serif text-xl font-semibold text-ink"
-    >
-      纸间漫步
-    </h2>
-    <p class="text-sm leading-relaxed text-ink-muted sm:text-base">
-      这里以温暖纸张般的阅读质感记录长期思考与轻量日常：结构化的技术长文与随笔沉淀在「文章」，随时冒出的灵感碎片收纳在「动态」。想更了解站点初衷，可以先读读
-      <a
-        href="/about"
-        class="font-medium text-accent underline decoration-border underline-offset-4 transition-colors hover:text-accent-hover hover:decoration-accent-hover"
+  <!-- Slot above 最新文章 reserved for 最近动态 (Memos preview) -->
+
+  <section aria-labelledby="latest-posts-heading" class="max-w-[68ch]">
+    <div class="mb-6 flex items-baseline justify-between gap-4">
+      <h2
+        id="latest-posts-heading"
+        class="font-serif text-2xl font-semibold tracking-tight text-ink"
       >
-        关于页面
+        最新文章
+      </h2>
+      <a
+        href="/posts"
+        class="inline-flex items-center gap-1 text-sm text-ink-muted transition-colors hover:text-accent"
+      >
+        <span>查看全部</span>
+        <span aria-hidden="true">→</span>
       </a>
-      。
-    </p>
+    </div>
+
+    {
+      latestPosts.length > 0 ? (
+        <div class="divide-y divide-border">
+          {latestPosts.map((post) => (
+            <PostCard post={post} headingLevel="h3" />
+          ))}
+        </div>
+      ) : (
+        <p class="text-sm text-ink-muted">暂时还没有已发布的文章。</p>
+      )
+    }
   </section>
 </BaseLayout>
