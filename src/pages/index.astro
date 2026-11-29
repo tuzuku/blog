@@ -1,9 +1,15 @@
 ---
+import HomeMemosPreview from '../components/HomeMemosPreview.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPublishedMemos } from '../lib/memos-collection';
 import { loadSiteConfig } from '../lib/site-config';
 
 const siteConfig = loadSiteConfig();
+const recentMemos = (await getPublishedMemos()).slice(
+  0,
+  siteConfig.pagination.homeMemosCount,
+);
 ---
 
 <BaseLayout>
@@ -50,6 +56,10 @@ const siteConfig = loadSiteConfig();
       )
     }
   </section>
+
+  <hr class="my-12 border-border" />
+
+  <HomeMemosPreview memos={recentMemos} />
 
   <hr class="my-12 border-border" />
 
