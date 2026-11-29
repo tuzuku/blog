@@ -2,21 +2,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
+import { DIST_DIR as distDir, readDistHtml } from "./helpers";
 
-const distDir = path.resolve(process.cwd(), "dist");
 const astroAssetsDir = path.join(distDir, "_astro");
 
 const SHOWCASE_SLUG = "technical-writing-showcase";
 const SHOWCASE_TITLE = "技术写作排版全特性展示：代码、提示框、数学公式与图表";
-
-function readDistHtml(relativePath: string): string {
-  const fullPath = path.join(distDir, relativePath);
-  expect(
-    existsSync(fullPath),
-    `Expected built file ${relativePath} to exist in dist/ (run "pnpm build" first)`,
-  ).toBe(true);
-  return readFileSync(fullPath, "utf-8");
-}
 
 describe("static build output: rich markdown showcase post (/posts/technical-writing-showcase)", () => {
   const siteConfig = loadSiteConfig();
@@ -68,6 +59,14 @@ describe("static build output: rich markdown showcase post (/posts/technical-wri
         new RegExp(`<aside\\b[^>]*data-callout="${type}"[^>]*>`),
       );
     }
+
+    // Custom callout title & inline Markdown inside callout body
+    expect(html).toMatch(
+      /<aside\b[^>]*data-callout="tip"[^>]*>[\s\S]*?写作小技巧[\s\S]*?<\/aside>/,
+    );
+    expect(html).toMatch(
+      /<aside\b[^>]*data-callout="note"[^>]*>[\s\S]*?<strong>加粗<\/strong>[\s\S]*?<code>行内代码<\/code>[\s\S]*?<\/aside>/,
+    );
 
     expect(html).not.toContain("[!NOTE]");
     expect(html).not.toContain("[!TIP]");
@@ -143,22 +142,38 @@ describe("static build output: rich markdown showcase post (/posts/technical-wri
     ).toBeGreaterThanOrEqual(1);
   });
 
-  it("optimizes Demo Post #2's co-located local raster PNG into dist/_astro/", () => {
+  it("optimizes Demo Post #2's co-located local raster PNG to responsive WebP in dist/_astro/", () => {
     const html = readDistHtml(`posts/${SHOWCASE_SLUG}/index.html`);
 
     const imgTags = html.match(/<img\b[^>]*>/g) ?? [];
-    const optimizedImg = imgTags.find((tag) =>
-      /\bsrc="\/_astro\/[^"]+"/.test(tag),
+    const proseImg = imgTags.find((tag) =>
+      /\balt="静态博客技术写作渲染管线示意"/.test(tag),
     );
-    expect(optimizedImg).toBeDefined();
+    expect(proseImg).toBeDefined();
 
-    const srcMatch = optimizedImg?.match(/\bsrc="(\/_astro\/[^"]+)"/);
-    const altMatch = optimizedImg?.match(/\balt="([^"]+)"/);
-    expect(altMatch?.[1]).toBe("静态博客技术写作渲染管线示意");
-
+    const srcMatch = proseImg?.match(/\bsrc="(\/_astro\/[^"]+)"/);
     const assetSrc = srcMatch?.[1] ?? "";
+    expect(assetSrc).toMatch(/\.webp$/i);
     expect(existsSync(path.join(distDir, assetSrc.replace(/^\//, "")))).toBe(
       true,
     );
+
+    const srcsetMatch = proseImg?.match(/\bsrcset="([^"]+)"/);
+    expect(srcsetMatch).not.toBeNull();
+    const candidates = (srcsetMatch?.[1] ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    expect(candidates.length).toBeGreaterThanOrEqual(2);
+    for (const candidate of candidates) {
+      const [candidateSrc, descriptor] = candidate.split(/\s+/);
+      expect(candidateSrc).toMatch(/^\/_astro\/.+\.webp$/i);
+      expect(descriptor).toMatch(/^\d+w$/);
+      expect(
+        existsSync(path.join(distDir, (candidateSrc ?? "").replace(/^\//, ""))),
+      ).toBe(true);
+    }
+
+    expect(proseImg).toMatch(/\bsizes="[^"]+"/);
   });
 });

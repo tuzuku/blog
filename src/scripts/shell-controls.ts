@@ -1,6 +1,8 @@
+import { getCurrentTheme, type ThemeMode } from "./theme";
+
 const THEME_STORAGE_KEY = "theme";
 
-export type ThemeMode = "light" | "dark";
+export type { ThemeMode };
 
 let activeController: AbortController | null = null;
 
@@ -19,10 +21,6 @@ function writeStoredTheme(theme: ThemeMode): void {
   } catch {
     // Ignore storage failures in restricted contexts
   }
-}
-
-function getCurrentTheme(): ThemeMode {
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
 function syncThemeToggleButtons(theme: ThemeMode): void {

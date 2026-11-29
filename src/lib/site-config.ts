@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
+import { formatZodIssues } from "./validation";
 
 const nonEmptyString = z.string().trim().min(1, "must not be empty");
 
@@ -31,6 +32,18 @@ const hrefSchema = nonEmptyString.refine((value) => {
   }
 }, "must be a root-relative path or a valid http(s)/mailto URL");
 
+const assetPathSchema = nonEmptyString.refine((value) => {
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}, "must be a root-relative path or a valid http(s) URL");
+
 const positiveInt = z
   .number()
   .int("must be an integer")
@@ -57,9 +70,9 @@ const socialItemSchema = z.object({
 });
 
 const authorSchema = z.object({
-  name: nonEmptyString.default("tuzuku"),
+  name: nonEmptyString,
   bio: nonEmptyString,
-  avatar: nonEmptyString.optional(),
+  avatar: assetPathSchema.optional(),
   location: nonEmptyString.optional(),
 });
 
@@ -127,14 +140,9 @@ export function parseSiteConfig(rawYaml: string): SiteConfig {
 
   const result = siteConfigSchema.safeParse(parsed);
   if (!result.success) {
-    const details = result.error.issues
-      .map((issue) => {
-        const fieldPath =
-          issue.path.length > 0 ? issue.path.join(".") : "<root>";
-        return `  - ${fieldPath}: ${issue.message}`;
-      })
-      .join("\n");
-    throw new Error(`Invalid site.config.yml configuration:\n${details}`);
+    throw new Error(
+      `Invalid site.config.yml configuration:\n${formatZodIssues(result.error.issues)}`,
+    );
   }
 
   return result.data;

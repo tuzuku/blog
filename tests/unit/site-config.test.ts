@@ -107,10 +107,31 @@ describe("site.config.yml schema validation", () => {
     expect(config.giscus.categoryId).toBe("");
   });
 
-  it("defaults author.name to tuzuku when omitted", () => {
+  it("rejects missing or blank author.name with readable field path", () => {
     const withoutAuthorName = VALID_YAML.replace("  name: tuzuku\n", "");
-    const config = parseSiteConfig(withoutAuthorName);
-    expect(config.author.name).toBe("tuzuku");
+    expect(() => parseSiteConfig(withoutAuthorName)).toThrow(/author\.name/);
+
+    const blankAuthorName = VALID_YAML.replace(
+      "  name: tuzuku\n",
+      '  name: "   "\n',
+    );
+    expect(() => parseSiteConfig(blankAuthorName)).toThrow(/author\.name/);
+  });
+
+  it("accepts optional author.location and safe author.avatar paths while rejecting unsafe avatar URLs", () => {
+    const withOptionalAuthorFields = VALID_YAML.replace(
+      "  bio: 记录工程实践、阅读笔记与日常想法。\n",
+      "  bio: 记录工程实践、阅读笔记与日常想法。\n  avatar: /avatar.png\n  location: 上海\n",
+    );
+    const config = parseSiteConfig(withOptionalAuthorFields);
+    expect(config.author.avatar).toBe("/avatar.png");
+    expect(config.author.location).toBe("上海");
+
+    const unsafeAvatar = VALID_YAML.replace(
+      "  bio: 记录工程实践、阅读笔记与日常想法。\n",
+      "  bio: 记录工程实践、阅读笔记与日常想法。\n  avatar: javascript:alert(1)\n",
+    );
+    expect(() => parseSiteConfig(unsafeAvatar)).toThrow(/author\.avatar/);
   });
 
   it("rejects missing required top-level fields with readable field paths", () => {

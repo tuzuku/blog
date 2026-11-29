@@ -1,5 +1,11 @@
-export interface PostLike {
+export interface DatedEntryLike {
   id: string;
+  data: {
+    pubDate: Date;
+  };
+}
+
+export interface PostLike extends DatedEntryLike {
   data: {
     pubDate: Date;
     draft: boolean;
@@ -38,16 +44,23 @@ export function filterVisiblePosts<T extends PostLike>(
   return isProd ? posts.filter((post) => !post.data.draft) : [...posts];
 }
 
+export function compareByPubDateDesc<T extends DatedEntryLike>(
+  a: T,
+  b: T,
+): number {
+  const timeDiff = b.data.pubDate.getTime() - a.data.pubDate.getTime();
+  if (timeDiff !== 0) {
+    return timeDiff;
+  }
+  return a.id.localeCompare(b.id);
+}
+
 export function sortPosts<T extends PostLike>(posts: readonly T[]): T[] {
   return [...posts].sort((a, b) => {
     if (a.data.pinned !== b.data.pinned) {
       return a.data.pinned ? -1 : 1;
     }
-    const timeDiff = b.data.pubDate.getTime() - a.data.pubDate.getTime();
-    if (timeDiff !== 0) {
-      return timeDiff;
-    }
-    return a.id.localeCompare(b.id);
+    return compareByPubDateDesc(a, b);
   });
 }
 

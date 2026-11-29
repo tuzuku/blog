@@ -1,4 +1,5 @@
 import { type CollectionEntry, getCollection } from "astro:content";
+import { compareByPubDateDesc } from "./post-utils";
 
 export type MemoEntry = CollectionEntry<"memos">;
 
@@ -9,14 +10,8 @@ export async function getPublishedMemos(): Promise<MemoEntry[]> {
         `Invalid memo "${entry.id}": Markdown body must not be empty`,
       );
     }
-    return import.meta.env.PROD ? !entry.data.draft : true;
+    return true;
   });
 
-  return entries.sort((a, b) => {
-    const timeDiff = b.data.pubDate.getTime() - a.data.pubDate.getTime();
-    if (timeDiff !== 0) {
-      return timeDiff;
-    }
-    return a.id.localeCompare(b.id);
-  });
+  return entries.sort(compareByPubDateDesc);
 }

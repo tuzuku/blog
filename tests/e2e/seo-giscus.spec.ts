@@ -113,4 +113,255 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     );
   });
+
+  test("serves custom frontmatter cover og:image on showcase post and mounts/syncs/remounts Giscus cleanly across View Transitions", async ({
+    browser,
+    baseURL,
+    request,
+  }) => {
+    const context = await browser.newContext({ baseURL, colorScheme: "light" });
+    const page = await context.newPage();
+
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on("pageerror", (error) => {
+      pageErrors.push(error.message);
+    });
+
+    const giscusSectionMarkup = `
+      <section aria-label="文章评论" data-giscus-section data-pagefind-ignore>
+        <h2>评论</h2>
+        <div
+          data-giscus-container
+          data-repo="tuzuku/blog"
+          data-repo-id="R_kgDOExample"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOExample"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-lang="zh-CN"
+          data-loading="lazy"
+        ></div>
+      </section>
+    `;
+
+    // Inject enabled Giscus container on post detail HTML responses (both initial load & ClientRouter soft-nav fetch)
+    await page.route(
+      /\/posts\/(?:editorial-paper-writing|technical-writing-showcase)\/?$/,
+      async (route) => {
+        const resourceType = route.request().resourceType();
+        if (resourceType !== "document" && resourceType !== "fetch") {
+          await route.continue();
+          return;
+        }
+        const response = await route.fetch();
+        const contentType = response.headers()["content-type"] ?? "";
+        if (response.status() === 200 && contentType.includes("text/html")) {
+          const html = (await response.text()).replace(
+            "</article>",
+            `${giscusSectionMarkup}</article>`,
+          );
+          await route.fulfill({ response, body: html });
+          return;
+        }
+        await route.fulfill({ response });
+      },
+    );
+
+    // Mock https://giscus.app/client.js so it records script attributes and embeds an https://giscus.app iframe
+    await page.route("https://giscus.app/client.js", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/javascript; charset=utf-8",
+        body: `
+          (() => {
+            const container = document.querySelector('[data-giscus-container]');
+            if (!container) return;
+            const script = container.querySelector('script[src="https://giscus.app/client.js"]');
+            if (!script) return;
+            window.__giscusMounts = window.__giscusMounts || [];
+            window.__giscusMounts.push({
+              path: window.location.pathname,
+              repo: script.getAttribute('data-repo'),
+              repoId: script.getAttribute('data-repo-id'),
+              category: script.getAttribute('data-category'),
+              categoryId: script.getAttribute('data-category-id'),
+              mapping: script.getAttribute('data-mapping'),
+              lang: script.getAttribute('data-lang'),
+              theme: script.getAttribute('data-theme'),
+            });
+            const iframe = document.createElement('iframe');
+            iframe.className = 'giscus-frame';
+            iframe.src = 'https://giscus.app/mock-frame';
+            container.appendChild(iframe);
+          })();
+        `,
+      });
+    });
+
+    // Mock https://giscus.app/mock-frame on the real https://giscus.app origin to verify strict targetOrigin postMessage
+    await page.route("https://giscus.app/mock-frame", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/html; charset=utf-8",
+        body: `<!doctype html><html><body><script>
+          window.addEventListener('message', (event) => {
+            window.parent.postMessage({ type: '__mockGiscusAck', payload: event.data }, '*');
+          });
+          window.parent.postMessage({ type: '__mockGiscusReady' }, '*');
+        </script></body></html>`,
+      });
+    });
+
+    await page.addInitScript(() => {
+      const win = window as unknown as {
+        __giscusThemeMessages?: unknown[];
+        __giscusReadyCount?: number;
+      };
+      win.__giscusThemeMessages = [];
+      win.__giscusReadyCount = 0;
+      window.addEventListener("message", (event) => {
+        if (event.data?.type === "__mockGiscusAck") {
+          win.__giscusThemeMessages?.push(event.data.payload);
+        }
+        if (event.data?.type === "__mockGiscusReady") {
+          win.__giscusReadyCount = (win.__giscusReadyCount ?? 0) + 1;
+        }
+      });
+    });
+
+    // 1. Load Demo Post #1 in light mode -> mounts Giscus script with data-theme="light" and 1 iframe
+    await page.goto(`/posts/${DEMO_POST_SLUG}`);
+    await expect(page.locator("iframe.giscus-frame")).toHaveCount(1);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __giscusReadyCount?: number })
+              .__giscusReadyCount ?? 0,
+        ),
+      )
+      .toBe(1);
+
+    const firstMounts = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __giscusMounts?: Array<Record<string, string | null>>;
+          }
+        ).__giscusMounts ?? [],
+    );
+    expect(firstMounts).toHaveLength(1);
+    expect(firstMounts[0]).toMatchObject({
+      repo: "tuzuku/blog",
+      repoId: "R_kgDOExample",
+      category: "Announcements",
+      categoryId: "DIC_kwDOExample",
+      mapping: "pathname",
+      lang: "zh-CN",
+      theme: "light",
+    });
+
+    // 2. Toggle theme -> sends postMessage({ giscus: { setConfig: { theme: "dark" } } }, "https://giscus.app")
+    await page.locator("[data-theme-toggle]").click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __giscusThemeMessages?: unknown[] })
+              .__giscusThemeMessages ?? [],
+        ),
+      )
+      .toEqual([{ giscus: { setConfig: { theme: "dark" } } }]);
+
+    // Set soft-navigation sentinel
+    await page.evaluate(() => {
+      (window as unknown as { __vtSentinel?: boolean }).__vtSentinel = true;
+    });
+
+    // 3. Soft-navigate via View Transitions to Demo Post #2 (in active dark mode)
+    await page
+      .locator('article footer nav a[href="/posts/technical-writing-showcase"]')
+      .click();
+    await expect(page).toHaveURL(/\/posts\/technical-writing-showcase\/?$/);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
+      ),
+    ).toBe(true);
+
+    // Custom cover og:image is emitted on Demo Post #2 and resolves over HTTP 200
+    const showcaseOgImage = await page
+      .locator('head meta[property="og:image"]')
+      .getAttribute("content");
+    expect(showcaseOgImage).toMatch(
+      /\/_astro\/rendering-pipeline[^"]+\.(png|jpe?g|webp)$/i,
+    );
+    const ogAssetResponse = await request.get(
+      new URL(showcaseOgImage ?? "").pathname,
+    );
+    expect(ogAssetResponse.status()).toBe(200);
+
+    // Giscus remounts cleanly with active dark theme and ZERO duplicate iframes
+    await expect(page.locator("iframe.giscus-frame")).toHaveCount(1);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __giscusReadyCount?: number })
+              .__giscusReadyCount ?? 0,
+        ),
+      )
+      .toBe(2);
+
+    const mountsAfterNav = await page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __giscusMounts?: Array<Record<string, string | null>>;
+          }
+        ).__giscusMounts ?? [],
+    );
+    expect(mountsAfterNav).toHaveLength(2);
+    expect(mountsAfterNav[1]?.theme).toBe("dark");
+
+    // 4. Toggle theme back to light -> exactly ONE new postMessage delivered (no leaked listeners)
+    await page.locator("[data-theme-toggle]").click();
+    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __giscusThemeMessages?: unknown[] })
+              .__giscusThemeMessages ?? [],
+        ),
+      )
+      .toEqual([
+        { giscus: { setConfig: { theme: "dark" } } },
+        { giscus: { setConfig: { theme: "light" } } },
+      ]);
+
+    // 5. Soft-navigate to /about (no Giscus container) and toggle theme cleanly with zero errors
+    await page
+      .locator('header nav[aria-label="主导航"] a[href="/about"]')
+      .click();
+    await expect(page).toHaveURL(/\/about\/?$/);
+    await expect(page.locator("iframe.giscus-frame")).toHaveCount(0);
+    await page.locator("[data-theme-toggle]").click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+
+    await context.close();
+  });
 });

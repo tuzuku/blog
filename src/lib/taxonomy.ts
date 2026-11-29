@@ -1,4 +1,5 @@
 import {
+  compareByPubDateDesc,
   filterVisiblePosts,
   formatPostDate,
   getCategoryUrl,
@@ -113,13 +114,7 @@ export function buildYearlyArchive<T extends PostLike>(
   options?: TaxonomyOptions,
 ): ArchiveYearGroup<T>[] {
   const visible = filterVisiblePosts(posts, !options?.includeDrafts);
-  const chronological = [...visible].sort((a, b) => {
-    const timeDiff = b.data.pubDate.getTime() - a.data.pubDate.getTime();
-    if (timeDiff !== 0) {
-      return timeDiff;
-    }
-    return a.id.localeCompare(b.id);
-  });
+  const chronological = [...visible].sort(compareByPubDateDesc);
 
   const groups = new Map<number, T[]>();
   for (const post of chronological) {

@@ -7,12 +7,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   extractTocHeadings,
   formatPostDate,
+  getAdjacentPosts,
   getCategoryUrl,
   getPostUrl,
   getTagUrl,
 } from '../../lib/post-utils';
 import {
-  getAdjacentPublishedPosts,
   getPostReadingStats,
   getPublishedPosts,
   type PostEntry,
@@ -21,7 +21,7 @@ import {
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
   return posts.map((post) => {
-    const { prev, next } = getAdjacentPublishedPosts(posts, post.id);
+    const { prev, next } = getAdjacentPosts(posts, post.id);
     return {
       params: { slug: post.id },
       props: { post, prevPost: prev, nextPost: next },
@@ -48,6 +48,7 @@ const coverOgImage = post.data.cover
   ? await getImage({
       src: post.data.cover,
       width: Math.min(post.data.cover.width, 1200),
+      layout: 'none',
       format:
         post.data.cover.format === 'jpg' || post.data.cover.format === 'jpeg'
           ? 'jpeg'
