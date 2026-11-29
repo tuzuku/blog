@@ -1,11 +1,17 @@
 ---
+import HomeMemosPreview from '../components/HomeMemosPreview.astro';
 import PostCard from '../components/PostCard.astro';
 import SocialIcon from '../components/SocialIcon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPublishedMemos } from '../lib/memos-collection';
 import { getPublishedPosts } from '../lib/posts';
 import { loadSiteConfig } from '../lib/site-config';
 
 const siteConfig = loadSiteConfig();
+const recentMemos = (await getPublishedMemos()).slice(
+  0,
+  siteConfig.pagination.homeMemosCount,
+);
 const publishedPosts = await getPublishedPosts();
 const latestPosts = publishedPosts.slice(
   0,
@@ -60,7 +66,9 @@ const latestPosts = publishedPosts.slice(
 
   <hr class="my-12 border-border" />
 
-  <!-- Slot above 最新文章 reserved for 最近动态 (Memos preview) -->
+  <HomeMemosPreview memos={recentMemos} />
+
+  <hr class="my-12 border-border" />
 
   <section aria-labelledby="latest-posts-heading" class="max-w-[68ch]">
     <div class="mb-6 flex items-baseline justify-between gap-4">
