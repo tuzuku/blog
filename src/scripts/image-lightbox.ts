@@ -63,8 +63,13 @@ function getOrCreateLightbox(): LightboxElements {
   return { dialog, image, caption, closeButton };
 }
 
-export function initImageLightbox(): void {
+export function cleanupImageLightbox(): void {
   activeLightboxController?.abort();
+  activeLightboxController = null;
+}
+
+export function initImageLightbox(): void {
+  cleanupImageLightbox();
   activeLightboxController = new AbortController();
   const { signal } = activeLightboxController;
 

@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import SearchModal from '../components/SearchModal.astro';
@@ -54,25 +55,63 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
     <script is:inline>
       (() => {
         const storageKey = 'theme';
-        let stored = null;
-        try {
-          stored = localStorage.getItem(storageKey);
-        } catch {
-          stored = null;
-        }
-        const prefersDark = window.matchMedia(
-          '(prefers-color-scheme: dark)',
-        ).matches;
-        const theme =
-          stored === 'dark' || stored === 'light'
+
+        const resolveTheme = () => {
+          let stored = null;
+          try {
+            stored = localStorage.getItem(storageKey);
+          } catch {
+            stored = null;
+          }
+          const prefersDark = window.matchMedia(
+            '(prefers-color-scheme: dark)',
+          ).matches;
+          return stored === 'dark' || stored === 'light'
             ? stored
             : prefersDark
               ? 'dark'
               : 'light';
-        document.documentElement.classList.toggle('dark', theme === 'dark');
-        document.documentElement.dataset.theme = theme;
+        };
+
+        const applyThemeToRoot = (root, theme) => {
+          root.classList.toggle('dark', theme === 'dark');
+          root.dataset.theme = theme;
+        };
+
+        const getActiveTheme = () => {
+          const current = document.documentElement.dataset.theme;
+          if (current === 'dark' || current === 'light') {
+            return current;
+          }
+          return document.documentElement.classList.contains('dark')
+            ? 'dark'
+            : resolveTheme();
+        };
+
+        applyThemeToRoot(document.documentElement, resolveTheme());
+
+        if (!window.__tuzukuThemeSyncBound) {
+          window.__tuzukuThemeSyncBound = true;
+          let pendingTheme = null;
+
+          document.addEventListener('astro:before-swap', (event) => {
+            pendingTheme = getActiveTheme();
+            if (event.newDocument) {
+              applyThemeToRoot(event.newDocument.documentElement, pendingTheme);
+            }
+          });
+
+          document.addEventListener('astro:after-swap', () => {
+            applyThemeToRoot(
+              document.documentElement,
+              pendingTheme ?? resolveTheme(),
+            );
+            pendingTheme = null;
+          });
+        }
       })();
     </script>
+    <ClientRouter />
     <title>{seo.title}</title>
     <meta name="description" content={seo.description} />
     <link rel="canonical" href={seo.canonicalUrl} />
@@ -152,20 +191,9 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
     <SearchModal />
 
     <script>
-      import { initCodeCopy } from '../scripts/code-copy';
-      import { initImageLightbox } from '../scripts/image-lightbox';
-      import { initMermaidDiagrams } from '../scripts/mermaid';
-      import { initShellControls } from '../scripts/shell-controls';
+      import { bindClientLifecycle } from '../scripts/lifecycle';
 
-      const initInteractiveFeatures = () => {
-        initShellControls();
-        initCodeCopy();
-        initImageLightbox();
-        initMermaidDiagrams();
-      };
-
-      initInteractiveFeatures();
-      document.addEventListener('astro:page-load', initInteractiveFeatures);
+      bindClientLifecycle();
     </script>
   </body>
 </html>

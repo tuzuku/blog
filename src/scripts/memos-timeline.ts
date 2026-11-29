@@ -28,7 +28,7 @@ function syncTagUrlParam(tag: string): void {
       url.searchParams.set("tag", tag);
     }
     window.history.replaceState(
-      null,
+      window.history.state,
       "",
       `${url.pathname}${url.search}${url.hash}`,
     );
@@ -37,8 +37,13 @@ function syncTagUrlParam(tag: string): void {
   }
 }
 
-export function initMemosTimeline(): void {
+export function cleanupMemosTimeline(): void {
   activeController?.abort();
+  activeController = null;
+}
+
+export function initMemosTimeline(): void {
+  cleanupMemosTimeline();
   activeController = new AbortController();
   const { signal } = activeController;
 

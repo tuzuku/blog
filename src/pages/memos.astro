@@ -181,11 +181,4 @@ const memosPerPage = siteConfig.pagination.memosPerPage;
       <p class="font-mono text-xs text-ink-muted" data-memos-summary></p>
     </div>
   </section>
-
-  <script>
-    import { initMemosTimeline } from '../scripts/memos-timeline';
-
-    initMemosTimeline();
-    document.addEventListener('astro:page-load', initMemosTimeline);
-  </script>
 </BaseLayout>

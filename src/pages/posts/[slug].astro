@@ -229,11 +229,4 @@ const coverOgImage = post.data.cover
 
     <TableOfContents headings={tocHeadings} variant="desktop" />
   </div>
-
-  <script>
-    import { initTocScrollSpy } from '../../scripts/toc-scrollspy';
-
-    initTocScrollSpy();
-    document.addEventListener('astro:page-load', initTocScrollSpy);
-  </script>
 </BaseLayout>

@@ -53,17 +53,30 @@ const containerAttrs = giscusConfig
         }}
       >
         (() => {
+          if (window.__tuzukuGiscusLifecycleBound) {
+            return;
+          }
+          window.__tuzukuGiscusLifecycleBound = true;
+
+          let activeController = null;
+
           const getTheme = () =>
             document.documentElement.classList.contains('dark')
               ? 'dark'
               : 'light';
 
+          const cleanupGiscus = () => {
+            if (activeController) {
+              activeController.abort();
+              activeController = null;
+            }
+          };
+
           const mountGiscus = () => {
+            cleanupGiscus();
+
             const container = document.querySelector('[data-giscus-container]');
-            if (
-              !container ||
-              container.getAttribute('data-giscus-mounted') === 'true'
-            ) {
+            if (!container) {
               return;
             }
 
@@ -72,6 +85,33 @@ const containerAttrs = giscusConfig
             const category = container.getAttribute('data-category');
             const categoryId = container.getAttribute('data-category-id');
             if (!repo || !repoId || !category || !categoryId) {
+              return;
+            }
+
+            activeController = new AbortController();
+            const { signal } = activeController;
+
+            const syncGiscusTheme = (event) => {
+              const detailTheme =
+                event && event.detail ? event.detail.theme : null;
+              const theme =
+                detailTheme === 'dark' || detailTheme === 'light'
+                  ? detailTheme
+                  : getTheme();
+              const iframe = container.querySelector('iframe.giscus-frame');
+              if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage(
+                  { giscus: { setConfig: { theme } } },
+                  giscusOrigin,
+                );
+              }
+            };
+
+            window.addEventListener('theme:change', syncGiscusTheme, {
+              signal,
+            });
+
+            if (container.getAttribute('data-giscus-mounted') === 'true') {
               return;
             }
 
@@ -119,29 +159,8 @@ const containerAttrs = giscusConfig
             container.appendChild(script);
           };
 
-          const syncGiscusTheme = (event) => {
-            const detailTheme =
-              event && event.detail ? event.detail.theme : null;
-            const theme =
-              detailTheme === 'dark' || detailTheme === 'light'
-                ? detailTheme
-                : getTheme();
-            const iframe = document.querySelector('iframe.giscus-frame');
-            if (iframe && iframe.contentWindow) {
-              iframe.contentWindow.postMessage(
-                { giscus: { setConfig: { theme } } },
-                giscusOrigin,
-              );
-            }
-          };
-
-          if (!window.__tuzukuGiscusBound) {
-            window.__tuzukuGiscusBound = true;
-            document.addEventListener('astro:page-load', mountGiscus);
-            window.addEventListener('theme:change', syncGiscusTheme);
-          }
-
-          mountGiscus();
+          document.addEventListener('astro:before-swap', cleanupGiscus);
+          document.addEventListener('astro:page-load', mountGiscus);
         })();
       </script>
     </section>

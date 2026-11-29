@@ -78,8 +78,15 @@ async function renderDiagrams(
     return;
   }
 
-  mermaidModulePromise ??= import("mermaid");
-  const mermaid = (await mermaidModulePromise).default;
+  let mermaid: typeof import("mermaid")["default"];
+  try {
+    mermaidModulePromise ??= import("mermaid");
+    mermaid = (await mermaidModulePromise).default;
+  } catch (error) {
+    mermaidModulePromise = null;
+    console.error("[mermaid] Failed to load Mermaid module:", error);
+    return;
+  }
   if (signal.aborted || generation !== renderGeneration) {
     return;
   }
@@ -93,7 +100,7 @@ async function renderDiagrams(
     }
 
     const container = diagrams[index];
-    if (!container) {
+    if (!container?.isConnected) {
       continue;
     }
 
@@ -106,7 +113,11 @@ async function renderDiagrams(
 
     try {
       const { svg, bindFunctions } = await mermaid.render(uniqueId, source);
-      if (signal.aborted || generation !== renderGeneration) {
+      if (
+        signal.aborted ||
+        generation !== renderGeneration ||
+        !container.isConnected
+      ) {
         return;
       }
 
@@ -116,14 +127,21 @@ async function renderDiagrams(
       container.dataset.mermaidRendered = "true";
       delete container.dataset.mermaidError;
     } catch (error) {
+      document.getElementById(`d${uniqueId}`)?.remove();
       console.error("[mermaid] Failed to render diagram:", error);
       container.dataset.mermaidError = "true";
     }
   }
 }
 
-export function initMermaidDiagrams(): void {
+export function cleanupMermaidDiagrams(): void {
+  renderGeneration += 1;
   activeMermaidController?.abort();
+  activeMermaidController = null;
+}
+
+export function initMermaidDiagrams(): void {
+  cleanupMermaidDiagrams();
   activeMermaidController = new AbortController();
   const { signal } = activeMermaidController;
 
