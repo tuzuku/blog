@@ -1,0 +1,37 @@
+---
+import type { SiteConfig } from '../lib/site-config';
+
+interface Props {
+  siteConfig: SiteConfig;
+}
+
+const { siteConfig } = Astro.props;
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="mt-20 border-t border-border">
+  <div class="mx-auto flex max-w-4xl flex-col gap-3 px-5 py-8 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
+    <p>
+      © {currentYear} {siteConfig.author.name} · {siteConfig.subtitle}
+    </p>
+    {
+      siteConfig.socials.length > 0 && (
+        <div class="flex flex-wrap items-center gap-4">
+          {siteConfig.socials.map((social) => {
+            const isExternal = social.href.startsWith('http');
+            return (
+              <a
+                href={social.href}
+                target={isExternal ? '_blank' : undefined}
+                rel={isExternal ? 'noopener noreferrer' : undefined}
+                class="transition-colors hover:text-accent"
+              >
+                {social.label}
+              </a>
+            );
+          })}
+        </div>
+      )
+    }
+  </div>
+</footer>

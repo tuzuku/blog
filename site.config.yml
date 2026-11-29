@@ -1,0 +1,59 @@
+# 站点单点配置文件（修改后无需改动代码，构建与检查会自动校验）
+
+title: tuzuku
+subtitle: 温暖纸间的技术长文、随笔与碎片
+description: tuzuku 的简体中文个人博客，记录软件工程、技术阅读、生活随笔与轻量日常动态。
+siteUrl: https://tuzuku.dev
+lang: zh-CN
+
+author:
+  name: tuzuku
+  bio: 喜欢安静阅读与动手造轮子的写作者，在这里沉淀技术长文、读书随笔与日常碎片。
+
+nav:
+  - label: 首页
+    href: /
+  - label: 文章
+    href: /posts
+  - label: 动态
+    href: /memos
+  - label: 归档
+    href: /archive
+  - label: 关于
+    href: /about
+
+# 长文预设主分类（写作时 frontmatter 的 category 字段会对照此列表强校验）
+categories:
+  - 技术
+  - 随笔
+  - 读书
+  - 生活
+
+socials:
+  - label: GitHub
+    href: https://github.com/tuzuku
+    icon: github
+  - label: Email
+    href: mailto:hello@tuzuku.dev
+    icon: email
+  - label: RSS
+    href: /rss.xml
+    icon: rss
+
+pagination:
+  homePostsCount: 5
+  homeMemosCount: 3
+  postsPerPage: 10
+  memosPerPage: 15
+
+defaultOgImage: /og-default.svg
+
+# Giscus 评论参数（enabled 为 false 或参数留空时文章页自动优雅隐藏评论区）
+giscus:
+  enabled: false
+  repo: ""
+  repoId: ""
+  category: ""
+  categoryId: ""
+  mapping: pathname
+  lang: zh-CN

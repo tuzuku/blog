@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <title>tuzuku 博客默认封面图</title>
+  <rect width="1200" height="630" fill="#FAF9F6" />
+  <rect x="48" y="48" width="1104" height="534" rx="12" stroke="#E5DFD5" stroke-width="2" />
+  <line x1="112" y1="156" x2="212" y2="156" stroke="#B85636" stroke-width="4" />
+  <text x="112" y="268" fill="#1F1D1A" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="76" font-weight="700">tuzuku</text>
+  <text x="112" y="346" fill="#5C564E" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, PingFang SC, sans-serif" font-size="34">Editorial Paper · 技术长文、随笔与日常碎片</text>
+  <text x="112" y="512" fill="#B85636" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="24">tuzuku.dev</text>
+</svg>

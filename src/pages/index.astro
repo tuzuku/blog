@@ -1,0 +1,74 @@
+---
+import SocialIcon from '../components/SocialIcon.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteConfig } from '../lib/site-config';
+
+const siteConfig = loadSiteConfig();
+---
+
+<BaseLayout>
+  <section aria-labelledby="author-intro-heading" class="max-w-[68ch] space-y-6">
+    <div class="space-y-3">
+      <p class="font-mono text-xs tracking-widest text-accent uppercase">
+        {siteConfig.subtitle}
+      </p>
+      <h1
+        id="author-intro-heading"
+        class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl"
+      >
+        你好，我是 {siteConfig.author.name}
+      </h1>
+    </div>
+
+    <p class="text-base leading-relaxed text-ink-muted sm:text-lg">
+      {siteConfig.author.bio}
+    </p>
+
+    {
+      siteConfig.socials.length > 0 && (
+        <ul
+          aria-label="社交与订阅链接"
+          class="flex flex-wrap items-center gap-2.5 pt-1"
+        >
+          {siteConfig.socials.map((social) => {
+            const isExternal = social.href.startsWith('http');
+            return (
+              <li>
+                <a
+                  href={social.href}
+                  target={isExternal ? '_blank' : undefined}
+                  rel={isExternal ? 'noopener noreferrer' : undefined}
+                  class="inline-flex items-center gap-2 rounded-md border border-border bg-surface/60 px-3 py-1.5 text-sm text-ink transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent"
+                >
+                  <SocialIcon icon={social.icon} class="h-4 w-4 shrink-0" />
+                  <span>{social.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+  </section>
+
+  <hr class="my-12 border-border" />
+
+  <section aria-labelledby="reading-guide-heading" class="max-w-[68ch] space-y-4">
+    <h2
+      id="reading-guide-heading"
+      class="font-serif text-xl font-semibold text-ink"
+    >
+      纸间漫步
+    </h2>
+    <p class="text-sm leading-relaxed text-ink-muted sm:text-base">
+      这里以温暖纸张般的阅读质感记录长期思考与轻量日常：结构化的技术长文与随笔沉淀在「文章」，随时冒出的灵感碎片收纳在「动态」。想更了解站点初衷，可以先读读
+      <a
+        href="/about"
+        class="font-medium text-accent underline decoration-border underline-offset-4 transition-colors hover:text-accent-hover hover:decoration-accent-hover"
+      >
+        关于页面
+      </a>
+      。
+    </p>
+  </section>
+</BaseLayout>

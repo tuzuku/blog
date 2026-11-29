@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>tuzuku 站点图标</title>
+  <rect width="64" height="64" rx="14" fill="#FAF9F6" />
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#E5DFD5" stroke-width="2" />
+  <path d="M21 20H43V26H35V46H29V26H21V20Z" fill="#1F1D1A" />
+  <circle cx="44" cy="43" r="4" fill="#B85636" />
+</svg>
