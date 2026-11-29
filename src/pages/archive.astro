@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  formatPostDate,
+  getCategoryUrl,
+  getPostUrl,
+} from '../lib/post-utils';
+import { getPublishedPosts } from '../lib/posts';
+import { loadSiteConfig } from '../lib/site-config';
+import {
+  buildCategorySummaries,
+  buildTagSummaries,
+  buildYearlyArchive,
+} from '../lib/taxonomy';
+
+const siteConfig = loadSiteConfig();
+const posts = await getPublishedPosts();
+const includeDrafts = !import.meta.env.PROD;
+const archiveGroups = buildYearlyArchive(posts, { includeDrafts });
+const categories = buildCategorySummaries(posts, siteConfig.categories, {
+  includeDrafts,
+});
+const tags = buildTagSummaries(posts, { includeDrafts });
+---
+
+<BaseLayout
+  title="归档"
+  description="按年份倒序浏览全部已发布的技术长文、读书笔记与随笔。"
+>
+  <section class="max-w-[68ch]">
+    <header class="mb-10 border-b border-border pb-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+          归档
+        </h1>
+        <p class="font-mono text-xs text-ink-muted">
+          共 {posts.length} 篇文章
+        </p>
+      </div>
+      <p class="mt-3 text-base text-ink-muted">
+        按年份倒序串联全部已发布长文，也可按分类或标签快速检索。
+      </p>
+      <nav aria-label="聚合浏览切换" class="mt-4 flex flex-wrap items-center gap-3 text-xs">
+        <a
+          href="/categories"
+          class="rounded-md border border-border bg-surface/50 px-2.5 py-1 text-ink-muted transition-colors hover:border-accent/50 hover:text-accent"
+        >
+          按分类 ({categories.length})
+        </a>
+        <a
+          href="/tags"
+          class="rounded-md border border-border bg-surface/50 px-2.5 py-1 text-ink-muted transition-colors hover:border-accent/50 hover:text-accent"
+        >
+          按标签 ({tags.length})
+        </a>
+        <span class="rounded-md bg-accent-soft px-2.5 py-1 font-medium text-accent">
+          按年归档
+        </span>
+      </nav>
+    </header>
+
+    {
+      archiveGroups.length > 0 ? (
+        <div class="space-y-12">
+          {archiveGroups.map((group) => (
+            <section aria-labelledby={`archive-year-${group.year}`}>
+              <div class="mb-4 flex items-baseline justify-between gap-3">
+                <h2
+                  id={`archive-year-${group.year}`}
+                  class="font-serif text-2xl font-semibold tracking-tight text-ink"
+                >
+                  {group.year}
+                </h2>
+                <span class="font-mono text-xs text-ink-muted">
+                  {group.count} 篇
+                </span>
+              </div>
+
+              <ol class="divide-y divide-border border-t border-border">
+                {group.posts.map((post) => (
+                  <li class="flex flex-col gap-1.5 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                    <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4">
+                      <time
+                        datetime={post.data.pubDate.toISOString()}
+                        class="shrink-0 font-mono text-xs text-ink-muted tabular-nums"
+                      >
+                        {formatPostDate(post.data.pubDate)}
+                      </time>
+                      <a
+                        href={getPostUrl(post.id)}
+                        class="font-serif text-base font-medium text-ink transition-colors hover:text-accent"
+                      >
+                        {post.data.title}
+                      </a>
+                    </div>
+
+                    <a
+                      href={getCategoryUrl(post.data.category)}
+                      class="shrink-0 self-start rounded-md bg-surface px-2 py-0.5 text-xs text-ink-muted transition-colors hover:bg-accent-soft hover:text-accent sm:self-auto"
+                    >
+                      {post.data.category}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <p class="py-10 text-sm text-ink-muted">暂时还没有已发布的文章。</p>
+      )
+    }
+  </section>
+</BaseLayout>
