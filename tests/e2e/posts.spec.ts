@@ -34,12 +34,16 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
 
     // Verify local co-located Astro-optimized image actually loaded
     const articleImage = page.locator("article .prose img").first();
+    await articleImage.scrollIntoViewIfNeeded();
     await expect(articleImage).toBeVisible();
     await expect(articleImage).toHaveAttribute("src", /^\/_astro\//);
-    const naturalWidth = await articleImage.evaluate(
-      (img: HTMLImageElement) => img.naturalWidth,
-    );
-    expect(naturalWidth).toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        articleImage.evaluate(
+          (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
   });
 
   test("highlights active desktop TOC item as user scrolls and jumps on click", async ({
