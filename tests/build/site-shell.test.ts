@@ -1,11 +1,13 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
-import { readDistHtml } from "./helpers";
+import { DIST_DIR as distDir, readDistHtml } from "./helpers";
 
 describe("static build output: homepage shell", () => {
   const siteConfig = loadSiteConfig();
 
-  it("builds / with zh-CN language, canonical URL from site.config.yml, and YAML-driven author intro", () => {
+  it("builds / with zh-CN language, canonical URL from site.config.yml, posts-first layout, and YAML-driven social links", () => {
     const html = readDistHtml("index.html");
 
     expect(html).toMatch(/<html[^>]*\blang="zh-CN"/);
@@ -16,9 +18,9 @@ describe("static build output: homepage shell", () => {
       `<link rel="canonical" href="${expectedCanonical}">`,
     );
 
-    expect(html).toContain(siteConfig.subtitle);
     expect(html).toContain(siteConfig.author.name);
-    expect(html).toContain(siteConfig.author.bio);
+    expect(html).not.toContain('id="author-intro-heading"');
+    expect(html).toContain('id="latest-posts-heading"');
 
     for (const social of siteConfig.socials) {
       expect(html).toContain(`href="${social.href}"`);
@@ -54,6 +56,18 @@ describe("static build output: homepage shell", () => {
     expect(html).toMatch(/<button[^>]*data-mobile-menu-toggle/);
   });
 
+  it("renders inline Winkfold avatar in header and emits matching /favicon.svg", () => {
+    const html = readDistHtml("index.html");
+    expect(html).toContain("data-site-avatar");
+    expect(html).toContain(`data-wf-pack="${siteConfig.siteAvatar.variant}"`);
+
+    const faviconSvg = readDistHtml("favicon.svg");
+    expect(faviconSvg).toMatch(/^<svg\b/);
+    expect(faviconSvg).toContain(
+      `data-wf-pack="${siteConfig.siteAvatar.variant}"`,
+    );
+  });
+
   it("uses zero external webfont CDNs and zero frontend UI framework runtimes", () => {
     const html = readDistHtml("index.html");
 
@@ -64,31 +78,22 @@ describe("static build output: homepage shell", () => {
   });
 });
 
-describe("static build output: markdown-backed /about page", () => {
+describe("static build output: error page and removed routes", () => {
   const siteConfig = loadSiteConfig();
 
-  it("builds /about with zh-CN language, canonical URL, active nav state, and Markdown-rendered content", () => {
-    const html = readDistHtml("about/index.html");
+  it("does not generate removed /about, /memos, or /posts index routes", () => {
+    expect(existsSync(path.join(distDir, "about", "index.html"))).toBe(false);
+    expect(existsSync(path.join(distDir, "memos", "index.html"))).toBe(false);
+    expect(existsSync(path.join(distDir, "posts", "index.html"))).toBe(false);
+  });
 
-    expect(html).toMatch(/<html[^>]*\blang="zh-CN"/);
-    expect(html).toContain(`<title>关于 · ${siteConfig.title}</title>`);
+  it("builds a styled /404.html page with navigation links and search trigger excluded from Pagefind", () => {
+    const html = readDistHtml("404.html");
 
-    const canonicalMatch = html.match(/<link rel="canonical" href="([^"]+)">/);
-    expect(canonicalMatch).not.toBeNull();
-    expect(canonicalMatch?.[1]?.replace(/\/$/, "")).toBe(
-      new URL("/about", siteConfig.siteUrl).href.replace(/\/$/, ""),
-    );
-
-    expect(html).toMatch(/<a[^>]*href="\/about"[^>]*aria-current="page"/);
-
-    const mainMatch = html.match(/<main[^>]*>([\s\S]*?)<\/main>/i);
-    expect(mainMatch).not.toBeNull();
-    const mainContent = mainMatch?.[1] ?? "";
-
-    expect(mainContent).toMatch(/<article[\s>]/);
-    expect(mainContent).toContain("tuzuku");
-    expect(mainContent).toMatch(/<h1[\s>][\s\S]*?关于[\s\S]*?<\/h1>/);
-    expect(mainContent).toMatch(/<h2[\s>]/);
-    expect(mainContent).toMatch(/<ul[\s>][\s\S]*?<li[\s>]/);
+    expect(html).toContain(`<title>页面未找到 · ${siteConfig.title}</title>`);
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/archive"');
+    expect(html).toContain("data-search-trigger");
+    expect(html).not.toContain("data-pagefind-body");
   });
 });

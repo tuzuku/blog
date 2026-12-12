@@ -1,0 +1,91 @@
+---
+import type { GetStaticPathsOptions, Page } from 'astro';
+import Pagination from '../components/Pagination.astro';
+import PostCard from '../components/PostCard.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPublishedPosts, type PostEntry } from '../lib/posts';
+import { loadSiteConfig } from '../lib/site-config';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const siteConfig = loadSiteConfig();
+  const posts = await getPublishedPosts();
+
+  if (posts.length === 0) {
+    const emptyPage: Page<PostEntry> = {
+      data: [],
+      start: 0,
+      end: 0,
+      size: siteConfig.pagination.homePostsCount,
+      total: 0,
+      currentPage: 1,
+      lastPage: 1,
+      url: {
+        current: '/',
+        prev: undefined,
+        next: undefined,
+        first: undefined,
+        last: undefined,
+      },
+    };
+    return [{ params: { page: undefined }, props: { page: emptyPage } }];
+  }
+
+  return paginate(posts, {
+    pageSize: siteConfig.pagination.homePostsCount,
+  });
+}
+
+interface Props {
+  page: Page<PostEntry>;
+}
+
+const siteConfig = loadSiteConfig();
+const { page } = Astro.props;
+const pageTitle =
+  page.currentPage > 1 ? `第 ${page.currentPage} 页` : undefined;
+---
+
+<BaseLayout title={pageTitle}>
+  <h1 class="sr-only">{siteConfig.title}</h1>
+
+  <section
+    aria-labelledby="latest-posts-heading"
+    class="pt-2 sm:pt-4"
+  >
+    <div class="mb-6 flex items-baseline gap-2.5">
+      <h2
+        id="latest-posts-heading"
+        class="text-[13px] font-medium tracking-[0.04em] text-ink-muted"
+      >
+        最新文章
+      </h2>
+      {
+        page.lastPage > 1 && (
+          <span class="font-mono text-xs text-ink-faint tabular-nums">
+            {page.currentPage} / {page.lastPage}
+          </span>
+        )
+      }
+    </div>
+
+    {
+      page.data.length > 0 ? (
+        <div class="divide-y divide-border-subtle">
+          {page.data.map((post) => (
+            <PostCard post={post} headingLevel="h3" />
+          ))}
+        </div>
+      ) : (
+        <p class="text-sm text-ink-muted">暂无文章。</p>
+      )
+    }
+
+    <Pagination
+      currentPage={page.currentPage}
+      lastPage={page.lastPage}
+      prevUrl={page.url.prev}
+      nextUrl={page.url.next}
+      basePath=""
+    />
+  </section>
+</BaseLayout>

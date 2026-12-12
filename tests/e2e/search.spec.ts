@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-const DEMO_POST_SLUG = "editorial-paper-writing";
-const DEMO_POST_TITLE = "用温暖纸张风搭建纯静态中文技术博客";
-const DRAFT_POST_TITLE = "草稿写作模板";
+const STRESS_POST_SLUG = "tools-for-managing-stress";
+const STRESS_POST_TITLE = "管理压力和焦虑的工具 | Huberman Lab Essentials";
+const SPRING_POST_SLUG = "spring-common-annotations";
+const SPRING_POST_TITLE = "Spring 常用注解总结";
+const FOMO_POST_SLUG = "my-fomo";
 
 test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
   test("opens via Cmd/Ctrl+K and header trigger, loads Pagefind lazily, and closes via ESC, close button, and backdrop", async ({
@@ -23,10 +25,8 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
 
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeVisible();
-    // Pagefind assets are loaded lazily only when search is opened
     expect(pagefindRequests).toHaveLength(0);
 
-    // Open with Cmd/Ctrl + K
     await page.keyboard.press("ControlOrMeta+k");
     await expect(dialog).toBeVisible();
     await expect(input).toBeFocused();
@@ -36,21 +36,33 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
       )
       .toBe(true);
 
-    // Close with ESC
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 
-    // Open via header button and close via close button
     await trigger.click();
     await expect(dialog).toBeVisible();
     await expect(input).toBeFocused();
     await page.locator("[data-search-close]").click();
     await expect(dialog).toBeHidden();
 
-    // Open via header button and close via backdrop click
     await trigger.click();
     await expect(dialog).toBeVisible();
+    await expect(dialog.locator("[data-search-quick-nav]")).toBeVisible();
     await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+
+    await page.keyboard.press("/");
+    await expect(dialog).toBeVisible();
+    await expect(input).toBeFocused();
+    await input.fill("生理性叹气");
+    await expect(dialog.locator("[data-search-quick-nav]")).toBeHidden();
+    await expect(
+      dialog.locator(
+        `a[data-search-result-link][href^="/posts/${STRESS_POST_SLUG}"]`,
+      ),
+    ).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/posts/${STRESS_POST_SLUG}/?$`));
     await expect(dialog).toBeHidden();
   });
 
@@ -64,67 +76,64 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
     const input = page.locator("[data-search-input]");
 
     await expect(dialog).toBeVisible();
-    await input.fill("温暖纸张");
+    await input.fill("生理性叹气");
 
     const postResult = dialog.locator(
-      `a[data-search-result-link][href^="/posts/${DEMO_POST_SLUG}"]`,
+      `a[data-search-result-link][href^="/posts/${STRESS_POST_SLUG}"]`,
     );
     await expect(postResult).toBeVisible();
     await expect(postResult.locator("[data-search-result-type]")).toHaveText(
       "文章",
     );
     await expect(postResult.locator("[data-search-result-title]")).toHaveText(
-      DEMO_POST_TITLE,
+      STRESS_POST_TITLE,
     );
 
     const excerpt = postResult.locator("[data-search-result-excerpt]");
     await expect(excerpt).toBeVisible();
     await expect(excerpt.locator("mark").first()).toBeVisible();
-    await expect(excerpt).toContainText("温暖");
+    await expect(excerpt).toContainText("生理性叹气");
 
-    // Clicking result navigates to target post detail page
     await postResult.click();
-    await expect(page).toHaveURL(new RegExp(`/posts/${DEMO_POST_SLUG}/?$`));
-    await expect(page.locator("article h1")).toContainText(DEMO_POST_TITLE);
+    await expect(page).toHaveURL(new RegExp(`/posts/${STRESS_POST_SLUG}/?$`));
+    await expect(page.locator("article h1")).toContainText(STRESS_POST_TITLE);
     await expect(page.locator("[data-search-dialog]")).toBeHidden();
   });
 
-  test("searches Chinese memo keywords from another route, displays 动态 badge and excerpt, and navigates to /memos", async ({
+  test("searches technical post keywords from another route, displays 文章 badge and excerpt, and navigates to target post", async ({
     page,
   }) => {
-    await page.goto("/about");
+    await page.goto("/archive");
 
     await page.locator("[data-search-trigger]").click();
     const dialog = page.locator("[data-search-dialog]");
     const input = page.locator("[data-search-input]");
 
     await expect(dialog).toBeVisible();
-    await input.fill("深模块");
+    await input.fill("Spring");
 
-    const memoResult = dialog.locator(
-      'a[data-search-result-link][href^="/memos"]',
+    const springResult = dialog.locator(
+      `a[data-search-result-link][href^="/posts/${SPRING_POST_SLUG}"]`,
     );
-    await expect(memoResult).toBeVisible();
-    await expect(memoResult.locator("[data-search-result-type]")).toHaveText(
-      "动态",
+    await expect(springResult).toBeVisible();
+    await expect(springResult.locator("[data-search-result-type]")).toHaveText(
+      "文章",
     );
-    await expect(memoResult.locator("[data-search-result-title]")).toHaveText(
-      "动态",
+    await expect(springResult.locator("[data-search-result-title]")).toHaveText(
+      SPRING_POST_TITLE,
     );
 
-    const excerpt = memoResult.locator("[data-search-result-excerpt]");
+    const excerpt = springResult.locator("[data-search-result-excerpt]");
     await expect(excerpt).toBeVisible();
     await expect(excerpt.locator("mark").first()).toBeVisible();
-    await expect(excerpt).toContainText("深模块");
 
-    // Clicking result navigates to /memos timeline
-    await memoResult.click();
-    await expect(page).toHaveURL(/\/memos\/?$/);
-    await expect(page.locator("main h1")).toHaveText("动态");
+    await springResult.click();
+    await expect(page).toHaveURL(new RegExp(`/posts/${SPRING_POST_SLUG}/?$`));
+    await expect(page.locator("article h1")).toContainText(SPRING_POST_TITLE);
     await expect(page.locator("[data-search-dialog]")).toBeHidden();
   });
 
-  test("supports cross-type English/Chinese queries and never returns draft posts", async ({
+  test("supports English queries and shows empty state for unmatched keywords", async ({
     page,
   }) => {
     await page.goto("/");
@@ -134,25 +143,20 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
     const input = page.locator("[data-search-input]");
     const status = dialog.locator("[data-search-status]");
 
-    // English keyword matches both Post and Memos
-    await input.fill("Astro");
+    await input.fill("FOMO");
     await expect(
       dialog.locator(
-        `a[data-search-result-link][href^="/posts/${DEMO_POST_SLUG}"]`,
+        `a[data-search-result-link][href^="/posts/${FOMO_POST_SLUG}"]`,
       ),
     ).toBeVisible();
-    await expect(
-      dialog.locator('a[data-search-result-link][href^="/memos"]'),
-    ).toBeVisible();
 
-    // Draft post title yields zero matches
-    await input.fill(DRAFT_POST_TITLE);
+    const unmatchedQuery = "不存在的关键词XYZ999";
+    await input.fill(unmatchedQuery);
     await expect(status).toContainText(
-      `未找到与「${DRAFT_POST_TITLE}」相关的内容`,
+      `未找到与「${unmatchedQuery}」相关的内容`,
     );
     await expect(dialog.locator("a[data-search-result-link]")).toHaveCount(0);
 
-    // Pressing Escape closes the modal even when the search input has text
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });
@@ -183,13 +187,13 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
     const input = page.locator("[data-search-input]");
     await expect(dialog).toBeVisible();
 
-    await input.fill("纸质笔记");
-    const memoResult = dialog.locator(
-      'a[data-search-result-link][href^="/memos"]',
+    await input.fill("生理性叹气");
+    const postResult = dialog.locator(
+      `a[data-search-result-link][href^="/posts/${STRESS_POST_SLUG}"]`,
     );
-    await expect(memoResult).toBeVisible();
-    await expect(memoResult.locator("[data-search-result-type]")).toHaveText(
-      "动态",
+    await expect(postResult).toBeVisible();
+    await expect(postResult.locator("[data-search-result-type]")).toHaveText(
+      "文章",
     );
 
     await page.keyboard.press("Escape");

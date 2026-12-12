@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-const DEMO_POST_SLUG = "editorial-paper-writing";
-const DEMO_POST_TITLE = "用温暖纸张风搭建纯静态中文技术博客";
+const STRESS_POST_SLUG = "tools-for-managing-stress";
+const STRESS_POST_TITLE = "管理压力和焦虑的工具 | Huberman Lab Essentials";
+const SPRING_POST_SLUG = "spring-common-annotations";
 
 test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
   test("renders post detail page with complete article SEO/OG/RSS metadata, hidden Giscus, and zero console errors", async ({
@@ -25,7 +26,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
       }
     });
 
-    await page.goto(`/posts/${DEMO_POST_SLUG}`);
+    await page.goto(`/posts/${STRESS_POST_SLUG}`);
 
     // RSS alternate & sitemap discovery links
     const rssLink = page.locator(
@@ -40,7 +41,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
     // Canonical, Open Graph, and Twitter Card meta tags
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
       "href",
-      new RegExp(`/posts/${DEMO_POST_SLUG}/?$`),
+      new RegExp(`/posts/${STRESS_POST_SLUG}/?$`),
     );
     await expect(page.locator('head meta[property="og:type"]')).toHaveAttribute(
       "content",
@@ -48,7 +49,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
     );
     await expect(
       page.locator('head meta[property="og:title"]'),
-    ).toHaveAttribute("content", DEMO_POST_TITLE);
+    ).toHaveAttribute("content", STRESS_POST_TITLE);
     await expect(
       page.locator('head meta[property="og:locale"]'),
     ).toHaveAttribute("content", "zh_CN");
@@ -57,10 +58,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
     ).toHaveAttribute("content", /^https?:\/\/.+\/og-default\.png$/);
     await expect(
       page.locator('head meta[property="article:published_time"]'),
-    ).toHaveAttribute("content", "2026-03-15T00:00:00.000Z");
-    await expect(
-      page.locator('head meta[property="article:modified_time"]'),
-    ).toHaveAttribute("content", "2026-03-20T00:00:00.000Z");
+    ).toHaveAttribute("content", "2026-08-03T12:21:24.000Z");
     await expect(
       page.locator('head meta[name="twitter:card"]'),
     ).toHaveAttribute("content", "summary_large_image");
@@ -90,10 +88,8 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
     expect(rssResponse.status()).toBe(200);
     const rssBody = await rssResponse.text();
     expect(rssBody).toContain("<rss");
-    expect(rssBody).toContain(DEMO_POST_TITLE);
+    expect(rssBody).toContain(STRESS_POST_TITLE);
     expect(rssBody).toContain("<content:encoded>");
-    expect(rssBody).not.toContain("draft-writing-template");
-    expect(rssBody).not.toContain("晚上把书桌重新收拾了一遍");
 
     const sitemapIndexResponse = await request.get("/sitemap-index.xml");
     expect(sitemapIndexResponse.status()).toBe(200);
@@ -102,8 +98,8 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
     const sitemapZeroResponse = await request.get("/sitemap-0.xml");
     expect(sitemapZeroResponse.status()).toBe(200);
     const sitemapZeroBody = await sitemapZeroResponse.text();
-    expect(sitemapZeroBody).toContain(`/posts/${DEMO_POST_SLUG}/`);
-    expect(sitemapZeroBody).not.toContain("draft-writing-template");
+    expect(sitemapZeroBody).toContain(`/posts/${STRESS_POST_SLUG}/`);
+    expect(sitemapZeroBody).toContain(`/posts/${SPRING_POST_SLUG}/`);
 
     const ogResponse = await request.get("/og-default.png");
     expect(ogResponse.status()).toBe(200);
@@ -114,10 +110,9 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
     );
   });
 
-  test("serves custom frontmatter cover og:image on showcase post and mounts/syncs/remounts Giscus cleanly across View Transitions", async ({
+  test("mounts, syncs theme, and remounts Giscus cleanly across View Transitions between published posts", async ({
     browser,
     baseURL,
-    request,
   }) => {
     const context = await browser.newContext({ baseURL, colorScheme: "light" });
     const page = await context.newPage();
@@ -155,7 +150,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
 
     // Inject enabled Giscus container on post detail HTML responses (both initial load & ClientRouter soft-nav fetch)
     await page.route(
-      /\/posts\/(?:editorial-paper-writing|technical-writing-showcase)\/?$/,
+      /\/posts\/(?:tools-for-managing-stress|spring-common-annotations)\/?$/,
       async (route) => {
         const resourceType = route.request().resourceType();
         if (resourceType !== "document" && resourceType !== "fetch") {
@@ -238,8 +233,8 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
       });
     });
 
-    // 1. Load Demo Post #1 in light mode -> mounts Giscus script with data-theme="light" and 1 iframe
-    await page.goto(`/posts/${DEMO_POST_SLUG}`);
+    // 1. Load first published post in light mode -> mounts Giscus script with data-theme="light" and 1 iframe
+    await page.goto(`/posts/${STRESS_POST_SLUG}`);
     await expect(page.locator("iframe.giscus-frame")).toHaveCount(1);
     await expect
       .poll(() =>
@@ -288,28 +283,19 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
       (window as unknown as { __vtSentinel?: boolean }).__vtSentinel = true;
     });
 
-    // 3. Soft-navigate via View Transitions to Demo Post #2 (in active dark mode)
+    // 3. Soft-navigate via View Transitions to Spring post (in active dark mode)
+    await page.locator('header nav[aria-label="主导航"] a[href="/"]').click();
+    await expect(page).toHaveURL(/\/$/);
     await page
-      .locator('article footer nav a[href="/posts/technical-writing-showcase"]')
+      .locator(`main a[href="/posts/${SPRING_POST_SLUG}"]`)
+      .first()
       .click();
-    await expect(page).toHaveURL(/\/posts\/technical-writing-showcase\/?$/);
+    await expect(page).toHaveURL(new RegExp(`/posts/${SPRING_POST_SLUG}/?$`));
     expect(
       await page.evaluate(
         () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
       ),
     ).toBe(true);
-
-    // Custom cover og:image is emitted on Demo Post #2 and resolves over HTTP 200
-    const showcaseOgImage = await page
-      .locator('head meta[property="og:image"]')
-      .getAttribute("content");
-    expect(showcaseOgImage).toMatch(
-      /\/_astro\/rendering-pipeline[^"]+\.(png|jpe?g|webp)$/i,
-    );
-    const ogAssetResponse = await request.get(
-      new URL(showcaseOgImage ?? "").pathname,
-    );
-    expect(ogAssetResponse.status()).toBe(200);
 
     // Giscus remounts cleanly with active dark theme and ZERO duplicate iframes
     await expect(page.locator("iframe.giscus-frame")).toHaveCount(1);
@@ -350,11 +336,11 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and unconfigured Giscus", () => {
         { giscus: { setConfig: { theme: "light" } } },
       ]);
 
-    // 5. Soft-navigate to /about (no Giscus container) and toggle theme cleanly with zero errors
+    // 5. Soft-navigate to /archive (no Giscus container) and toggle theme cleanly with zero errors
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/about"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
       .click();
-    await expect(page).toHaveURL(/\/about\/?$/);
+    await expect(page).toHaveURL(/\/archive\/?$/);
     await expect(page.locator("iframe.giscus-frame")).toHaveCount(0);
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);

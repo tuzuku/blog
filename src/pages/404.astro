@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="页面未找到"
+  description="抱歉，你访问的页面可能已移动或不存在。"
+>
+  <section class="py-16 sm:py-24">
+    <p class="font-mono text-xs text-ink-faint">404</p>
+    <h1 class="mt-2 text-2xl font-semibold tracking-[-0.025em] text-ink sm:text-[26px]">
+      页面不存在
+    </h1>
+
+    <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13.5px] text-ink-muted">
+      <a
+        href="/"
+        class="font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+      >
+        首页
+      </a>
+      <a
+        href="/archive"
+        class="underline decoration-border underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+      >
+        归档
+      </a>
+      <button
+        type="button"
+        data-search-trigger
+        class="cursor-pointer underline decoration-border underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+      >
+        搜索
+      </button>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,26 +1,19 @@
 # 站点单点配置文件（修改后无需改动代码，构建与检查会自动校验）
 
-title: tuzuku
-subtitle: 温暖纸间的技术长文、随笔与碎片
-description: tuzuku 的简体中文个人博客，记录软件工程、技术阅读、生活随笔与轻量日常动态。
-siteUrl: https://tuzuku.dev
+title: TUZUKU
+subtitle: 好好学习天天向上
+description: 个人博客，记录软件工程、技术阅读与生活随笔。
+siteUrl: https://tuzuku.me
 lang: zh-CN
 
 author:
-  name: tuzuku
-  bio: 喜欢安静阅读与动手造轮子的写作者，在这里沉淀技术长文、读书随笔与日常碎片。
+  name: Tuzuku
 
 nav:
   - label: 首页
     href: /
-  - label: 文章
-    href: /posts
-  - label: 动态
-    href: /memos
   - label: 归档
     href: /archive
-  - label: 关于
-    href: /about
 
 # 长文预设主分类（写作时 frontmatter 的 category 字段会对照此列表强校验）
 categories:
@@ -34,17 +27,21 @@ socials:
     href: https://github.com/tuzuku
     icon: github
   - label: Email
-    href: mailto:hello@tuzuku.dev
+    href: mailto:tuzuku.me@gmail.com
     icon: email
   - label: RSS
     href: /rss.xml
     icon: rss
 
 pagination:
-  homePostsCount: 5
-  homeMemosCount: 3
-  postsPerPage: 10
-  memosPerPage: 15
+  homePostsCount: 10
+
+# 站点头像与浏览器 Favicon（由 @winkfold/avatars 在构建期生成，可切换 variant/colors/avatar）
+siteAvatar:
+  name: Tuzuku
+  variant: doodles
+  colors: editorial
+  shape: auto
 
 defaultOgImage: /og-default.png
 

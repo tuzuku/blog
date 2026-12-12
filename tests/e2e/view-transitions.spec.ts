@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const LIGHT_PAPER_RGB = "rgb(250, 249, 246)";
-const DARK_CHARCOAL_RGB = "rgb(22, 22, 21)";
+const LIGHT_PAPER_RGB = "rgb(252, 251, 249)";
+const DARK_CHARCOAL_RGB = "rgb(17, 17, 16)";
 
 test.describe("Astro View Transitions (ClientRouter) & client lifecycle convergence", () => {
   test("preserves dark mode with zero light flash and single-click theme toggling across multi-hop soft navigations", async ({
@@ -100,15 +100,15 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
         .toBe(expectedCount);
     };
 
-    // Hop 1: / -> /posts
+    // Hop 1: / -> /archive
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/posts"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
       .click();
-    await expect(page).toHaveURL(/\/posts\/?$/);
-    await expect(page.locator("main h1")).toContainText("文章");
+    await expect(page).toHaveURL(/\/archive\/?$/);
+    await expect(page.locator("main h1")).toContainText("归档");
     await waitForPageLoadCount(1);
 
-    // Hop 2: /posts -> /categories
+    // Hop 2: /archive -> /categories
     await page.locator('main a[href="/categories"]').first().click();
     await expect(page).toHaveURL(/\/categories\/?$/);
     await expect(page.locator("main h1")).toContainText("分类");
@@ -120,37 +120,21 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await expect(page.locator("main h1")).toContainText("标签");
     await waitForPageLoadCount(3);
 
-    // Hop 4: /tags -> /archive
-    await page.locator('main a[href="/archive"]').first().click();
-    await expect(page).toHaveURL(/\/archive\/?$/);
-    await expect(page.locator("main h1")).toContainText("归档");
+    // Hop 4: /tags -> /
+    await page.locator('header nav[aria-label="主导航"] a[href="/"]').click();
+    await expect(page).toHaveURL(/\/$/);
     await waitForPageLoadCount(4);
 
-    // Hop 5: /archive -> /about
+    // Hop 5: / -> /posts/tools-for-managing-stress
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/about"]')
-      .click();
-    await expect(page).toHaveURL(/\/about\/?$/);
-    await expect(page.locator("main h1")).toContainText("关于");
-    await waitForPageLoadCount(5);
-
-    // Hop 6: /about -> /posts
-    await page
-      .locator('header nav[aria-label="主导航"] a[href="/posts"]')
-      .click();
-    await expect(page).toHaveURL(/\/posts\/?$/);
-    await waitForPageLoadCount(6);
-
-    // Hop 7: /posts -> /posts/editorial-paper-writing
-    await page
-      .locator('main a[href="/posts/editorial-paper-writing"]')
+      .locator('main a[href="/posts/tools-for-managing-stress"]')
       .first()
       .click();
-    await expect(page).toHaveURL(/\/posts\/editorial-paper-writing\/?$/);
+    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
     await expect(page.locator("article h1")).toContainText(
-      "用温暖纸张风搭建纯静态中文技术博客",
+      "管理压力和焦虑的工具",
     );
-    await waitForPageLoadCount(7);
+    await waitForPageLoadCount(5);
 
     // Confirm genuine soft navigation throughout and ZERO dark-mode flashes/drops
     const journeyState = await page.evaluate(() => {
@@ -174,7 +158,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     });
 
     expect(journeyState.sentinel).toBe(true);
-    expect(journeyState.swapCount).toBe(7);
+    expect(journeyState.swapCount).toBe(5);
     expect(journeyState.darkDrops).toEqual([]);
     expect(journeyState.isDark).toBe(true);
     expect(journeyState.dataTheme).toBe("dark");
@@ -265,9 +249,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await expect(mobileNav).toBeVisible();
 
     // Navigate via mobile drawer link
-    await mobileNav.locator('a[href="/about"]').click();
-    await expect(page).toHaveURL(/\/about\/?$/);
-    await expect(page.locator("main h1")).toContainText("关于");
+    await mobileNav.locator('a[href="/archive"]').click();
+    await expect(page).toHaveURL(/\/archive\/?$/);
+    await expect(page.locator("main h1")).toContainText("归档");
     await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
     await expect(mobileNav).toBeHidden();
 
@@ -296,10 +280,10 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
 
     // Soft-navigate from homepage to a post detail page and verify mobile collapsible TOC works
     await page
-      .locator('main a[href="/posts/editorial-paper-writing"]')
+      .locator('main a[href="/posts/tools-for-managing-stress"]')
       .first()
       .click();
-    await expect(page).toHaveURL(/\/posts\/editorial-paper-writing\/?$/);
+    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
     expect(
       await page.evaluate(
         () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
@@ -312,7 +296,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await mobileToc.locator("summary").click();
     await expect(mobileToc).toHaveAttribute("open", "");
     await mobileToc
-      .locator("a[data-toc-link]", { hasText: "本地图片同仓托管" })
+      .locator("a[data-toc-link]", { hasText: "压力的三种时间尺度" })
       .click();
     await expect(mobileToc).not.toHaveAttribute("open", "");
 
@@ -322,7 +306,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await context.close();
   });
 
-  test("soft-navigates from non-Mermaid routes into showcase post with lazy Mermaid, theme re-render, code copy, lightbox, and TOC scroll-spy", async ({
+  test("soft-navigates across published posts with TOC scroll-spy, code copy, theme toggle, and zero Mermaid overhead", async ({
     browser,
     baseURL,
   }) => {
@@ -352,33 +336,25 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       }
     });
 
-    // Start on non-Mermaid /about
-    await page.goto("/about", { waitUntil: "networkidle" });
+    await page.goto("/archive", { waitUntil: "networkidle" });
     expect(mermaidRequests).toEqual([]);
 
     await page.evaluate(() => {
       (window as unknown as { __vtSentinel?: boolean }).__vtSentinel = true;
     });
 
-    // Soft-nav across multiple non-Mermaid routes: /about -> / -> /posts -> /posts/editorial-paper-writing
     await page.locator('header nav[aria-label="主导航"] a[href="/"]').click();
     await expect(page).toHaveURL(/\/$/);
 
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/posts"]')
-      .click();
-    await expect(page).toHaveURL(/\/posts\/?$/);
-
-    await page
-      .locator('main a[href="/posts/editorial-paper-writing"]')
+      .locator('main a[href="/posts/tools-for-managing-stress"]')
       .first()
       .click();
-    await expect(page).toHaveURL(/\/posts\/editorial-paper-writing\/?$/);
+    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
     await expect(page.locator("article h1")).toContainText(
-      "用温暖纸张风搭建纯静态中文技术博客",
+      "管理压力和焦虑的工具",
     );
 
-    // Still ZERO Mermaid network requests across all non-Mermaid soft hops
     expect(mermaidRequests).toEqual([]);
     expect(
       await page.evaluate(
@@ -386,14 +362,13 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       ),
     ).toBe(true);
 
-    // Desktop TOC scroll-spy works after soft navigation into Demo Post #1
-    const post1Toc = page.locator("[data-toc-desktop]");
-    await expect(post1Toc.locator("a[data-toc-link]").first()).toHaveAttribute(
+    const stressToc = page.locator("[data-toc-desktop]");
+    await expect(stressToc.locator("a[data-toc-link]").first()).toHaveAttribute(
       "aria-current",
       "location",
     );
     await page.evaluate(() => {
-      const heading = document.getElementById("稳定永久链接与内容约束");
+      const heading = document.getElementById("压力的三种时间尺度");
       if (heading) {
         window.scrollTo(
           0,
@@ -402,18 +377,20 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       }
     });
     await expect(
-      post1Toc.locator("a[data-toc-link]", {
-        hasText: "稳定永久链接与内容约束",
+      stressToc.locator("a[data-toc-link]", {
+        hasText: "压力的三种时间尺度",
       }),
     ).toHaveAttribute("aria-current", "location");
 
-    // Soft-navigate into Mermaid showcase post via adjacent post link
+    await page.locator('header nav[aria-label="主导航"] a[href="/"]').click();
+    await expect(page).toHaveURL(/\/$/);
     await page
-      .locator('article footer nav a[href="/posts/technical-writing-showcase"]')
+      .locator('main a[href="/posts/spring-common-annotations"]')
+      .first()
       .click();
-    await expect(page).toHaveURL(/\/posts\/technical-writing-showcase\/?$/);
+    await expect(page).toHaveURL(/\/posts\/spring-common-annotations\/?$/);
     await expect(page.locator("article h1")).toContainText(
-      "技术写作排版全特性展示",
+      "Spring 常用注解总结",
     );
     expect(
       await page.evaluate(
@@ -421,244 +398,28 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       ),
     ).toBe(true);
 
-    // Mermaid dynamically loads and renders both diagrams in light theme
-    const diagrams = page.locator("[data-mermaid-diagram]");
-    await expect(diagrams).toHaveCount(2);
-    await expect(diagrams.nth(0)).toHaveAttribute(
-      "data-mermaid-rendered",
-      "true",
-    );
-    await expect(diagrams.nth(0)).toHaveAttribute(
-      "data-mermaid-theme",
-      "light",
-    );
-    await expect(diagrams.nth(1)).toHaveAttribute(
-      "data-mermaid-rendered",
-      "true",
-    );
-    await expect(diagrams.nth(1)).toHaveAttribute(
-      "data-mermaid-theme",
-      "light",
-    );
-    await expect(diagrams.nth(0).locator("svg")).toBeVisible();
-    await expect(diagrams.nth(1).locator("svg")).toBeVisible();
-
-    expect(mermaidRequests.length).toBeGreaterThanOrEqual(1);
-    for (const url of mermaidRequests) {
-      expect(url).toContain("/_astro/");
-      expect(url).not.toMatch(/cdn\.jsdelivr\.net|unpkg\.com/i);
-    }
-
-    const lightSvgMarkup = await diagrams.nth(0).locator("svg").innerHTML();
-
-    // Toggle theme once -> Mermaid re-renders in dark mode
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
-    await expect(diagrams.nth(0)).toHaveAttribute("data-mermaid-theme", "dark");
-    await expect(diagrams.nth(1)).toHaveAttribute("data-mermaid-theme", "dark");
-    const darkSvgMarkup = await diagrams.nth(0).locator("svg").innerHTML();
-    expect(darkSvgMarkup).not.toBe(lightSvgMarkup);
 
-    // Code copy button works after soft navigation
     const copyButton = page
-      .locator('[data-code-block][data-language="ts"] [data-code-copy]')
+      .locator('[data-code-block][data-language="java"] [data-code-copy]')
       .first();
     await copyButton.click();
     await expect(copyButton).toContainText("已复制");
     await expect(copyButton).toHaveAttribute("data-copied", "true");
 
-    // Desktop TOC scroll-spy works on showcase post after soft navigation
-    const showcaseToc = page.locator("[data-toc-desktop]");
-    const lastShowcaseTocLink = showcaseToc.locator("a[data-toc-link]").last();
+    const springToc = page.locator("[data-toc-desktop]");
+    const lastSpringTocLink = springToc.locator("a[data-toc-link]").last();
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
-    await expect(lastShowcaseTocLink).toHaveAttribute(
-      "aria-current",
-      "location",
-    );
+    await expect(lastSpringTocLink).toHaveAttribute("aria-current", "location");
 
-    // Image lightbox opens & closes cleanly via ESC, then reopens cleanly
-    const showcaseImg = page.locator("article .prose img").first();
-    await showcaseImg.scrollIntoViewIfNeeded();
-    await showcaseImg.click();
-    const lightbox = page.locator("dialog[data-image-lightbox]");
-    await expect(lightbox).toBeVisible();
-    await expect(lightbox).toHaveAttribute("open", "");
-    await expect(lightbox.locator("[data-lightbox-caption]")).toContainText(
-      "静态博客技术写作渲染管线示意",
-    );
-
-    await page.keyboard.press("Escape");
-    await expect(lightbox).toBeHidden();
-
-    // Reopen lightbox and navigate back via browser history while open
-    await showcaseImg.click();
-    await expect(lightbox).toBeVisible();
-    await page.goBack();
-    await expect(page).toHaveURL(/\/posts\/editorial-paper-writing\/?$/);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
-      ),
-    ).toBe(true);
-    await expect(page.locator("dialog[data-image-lightbox][open]")).toHaveCount(
-      0,
-    );
-
-    // Lightbox rebinds cleanly to Demo Post #1's image
-    const post1Img = page.locator("article .prose img").first();
-    await post1Img.scrollIntoViewIfNeeded();
-    await post1Img.click();
-    const post1Lightbox = page.locator("dialog[data-image-lightbox]");
-    await expect(post1Lightbox).toBeVisible();
-    await expect(
-      post1Lightbox.locator("[data-lightbox-caption]"),
-    ).toContainText("温暖纸张社论阅读版式示意");
-    await post1Lightbox.locator("[data-lightbox-close]").click();
-    await expect(post1Lightbox).toBeHidden();
-
-    // Forward back into showcase post -> Mermaid renders in active dark mode and flips back to light on single click
-    await page.goForward();
-    await expect(page).toHaveURL(/\/posts\/technical-writing-showcase\/?$/);
-    await expect(diagrams.nth(0)).toHaveAttribute(
-      "data-mermaid-rendered",
-      "true",
-    );
-    await expect(diagrams.nth(0)).toHaveAttribute("data-mermaid-theme", "dark");
-    await expect(diagrams.nth(1)).toHaveAttribute("data-mermaid-theme", "dark");
-
-    await page.locator("[data-theme-toggle]").click();
-    await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
-    await expect(diagrams.nth(0)).toHaveAttribute(
-      "data-mermaid-theme",
-      "light",
-    );
-    await expect(diagrams.nth(1)).toHaveAttribute(
-      "data-mermaid-theme",
-      "light",
-    );
-
+    expect(mermaidRequests).toEqual([]);
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
 
     await context.close();
-  });
-
-  test("soft-navigates to /memos with tag filtering, card tag pills, load-more slicing, and browser history back preservation", async ({
-    page,
-  }) => {
-    const consoleErrors: string[] = [];
-    const pageErrors: string[] = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        consoleErrors.push(msg.text());
-      }
-    });
-    page.on("pageerror", (error) => {
-      pageErrors.push(error.message);
-    });
-
-    // Slice /memos to 2 per page for both document and ClientRouter fetch requests
-    await page.route(/\/memos\/?(?:\?.*)?$/, async (route) => {
-      const resourceType = route.request().resourceType();
-      if (resourceType !== "document" && resourceType !== "fetch") {
-        await route.continue();
-        return;
-      }
-      const response = await route.fetch();
-      const contentType = response.headers()["content-type"] ?? "";
-      if (response.status() === 200 && contentType.includes("text/html")) {
-        const html = (await response.text()).replace(
-          /data-page-size="\d+"/,
-          'data-page-size="2"',
-        );
-        await route.fulfill({ response, body: html });
-        return;
-      }
-      await route.fulfill({ response });
-    });
-
-    await page.goto("/");
-    await page.evaluate(() => {
-      (window as unknown as { __vtSentinel?: boolean }).__vtSentinel = true;
-    });
-
-    // Soft-nav / -> /posts -> /memos
-    await page
-      .locator('header nav[aria-label="主导航"] a[href="/posts"]')
-      .click();
-    await expect(page).toHaveURL(/\/posts\/?$/);
-
-    await page
-      .locator('header nav[aria-label="主导航"] a[href="/memos"]')
-      .click();
-    await expect(page).toHaveURL(/\/memos\/?$/);
-    await expect(page.locator("main h1")).toHaveText("动态");
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
-      ),
-    ).toBe(true);
-
-    const visibleMemos = page.locator("[data-memo-item]:visible");
-    const loadMoreBtn = page.locator("[data-memos-load-more]");
-
-    await expect(visibleMemos).toHaveCount(2);
-    await expect(loadMoreBtn).toBeVisible();
-    await expect(loadMoreBtn).toContainText("剩余 1 条");
-
-    // Click tag filter and verify ClientRouter history.state is preserved (not overwritten with null)
-    await page.locator('[data-memo-filter="阅读"]').click();
-    await expect(page.locator('[data-memo-filter="阅读"]')).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(visibleMemos).toHaveCount(2);
-    expect(new URL(page.url()).searchParams.get("tag")).toBe("阅读");
-    expect(await page.evaluate(() => window.history.state)).not.toBeNull();
-
-    // Reset with 全部 and click 加载更多
-    await page.locator('[data-memo-filter="all"]').click();
-    await expect(visibleMemos).toHaveCount(2);
-    await expect(loadMoreBtn).toBeVisible();
-
-    await loadMoreBtn.click();
-    await expect(visibleMemos).toHaveCount(3);
-    await expect(loadMoreBtn).toBeHidden();
-
-    // Click card tag pill #工具 -> filters to 1 memo
-    await page.locator('[data-memo-tag-trigger="工具"]').first().click();
-    await expect(page.locator('[data-memo-filter="工具"]')).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(visibleMemos).toHaveCount(1);
-    expect(new URL(page.url()).searchParams.get("tag")).toBe("工具");
-
-    // Soft-nav away to /about, then press browser Back -> ClientRouter soft-navigates back & restores ?tag=工具
-    await page
-      .locator('header nav[aria-label="主导航"] a[href="/about"]')
-      .click();
-    await expect(page).toHaveURL(/\/about\/?$/);
-    await expect(page.locator("main h1")).toContainText("关于");
-
-    await page.goBack();
-    await expect(page).toHaveURL(/\/memos\/?\?tag=%E5%B7%A5%E5%85%B7$/);
-    await expect(page.locator("main h1")).toHaveText("动态");
-    await expect(page.locator('[data-memo-filter="工具"]')).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(visibleMemos).toHaveCount(1);
-    expect(
-      await page.evaluate(
-        () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
-      ),
-    ).toBe(true);
-
-    expect(consoleErrors).toEqual([]);
-    expect(pageErrors).toEqual([]);
   });
 
   test("opens Pagefind search modal via Cmd/Ctrl+K after multi-hop soft navigations, searches Chinese content, and soft-navigates cleanly", async ({
@@ -687,7 +448,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       (window as unknown as { __vtSentinel?: boolean }).__vtSentinel = true;
     });
 
-    // Multi-hop soft nav before invoking Cmd/Ctrl + K: / -> /archive -> /categories -> /about
+    // Multi-hop soft nav before invoking Cmd/Ctrl + K: / -> /archive -> /categories -> /tags
     await page
       .locator('header nav[aria-label="主导航"] a[href="/archive"]')
       .click();
@@ -696,10 +457,8 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await page.locator('main a[href="/categories"]').first().click();
     await expect(page).toHaveURL(/\/categories\/?$/);
 
-    await page
-      .locator('header nav[aria-label="主导航"] a[href="/about"]')
-      .click();
-    await expect(page).toHaveURL(/\/about\/?$/);
+    await page.locator('main a[href="/tags"]').first().click();
+    await expect(page).toHaveURL(/\/tags\/?$/);
 
     // Single Cmd/Ctrl + K press opens search modal (never double-toggled closed)
     await page.keyboard.press("ControlOrMeta+k");
@@ -709,9 +468,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await expect(input).toBeFocused();
 
     // Search Chinese article keyword and soft-navigate to target post
-    await input.fill("温暖纸张");
+    await input.fill("生理性叹气");
     const postResult = dialog.locator(
-      'a[data-search-result-link][href^="/posts/editorial-paper-writing"]',
+      'a[data-search-result-link][href^="/posts/tools-for-managing-stress"]',
     );
     await expect(postResult).toBeVisible();
     await expect(postResult.locator("[data-search-result-type]")).toHaveText(
@@ -719,9 +478,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     );
 
     await postResult.click();
-    await expect(page).toHaveURL(/\/posts\/editorial-paper-writing\/?$/);
+    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
     await expect(page.locator("article h1")).toContainText(
-      "用温暖纸张风搭建纯静态中文技术博客",
+      "管理压力和焦虑的工具",
     );
     await expect(page.locator("[data-search-dialog]")).toBeHidden();
     expect(
@@ -736,23 +495,27 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
-    // Reopen search modal on post detail page via Cmd/Ctrl + K, search Chinese memo keyword, and soft-navigate to /memos
+    // Reopen search modal on post detail page via Cmd/Ctrl + K, search second post, and soft-navigate cleanly
     await page.keyboard.press("ControlOrMeta+k");
     await expect(page.locator("[data-search-dialog]")).toBeVisible();
     await expect(page.locator("[data-search-input]")).toBeFocused();
 
-    await page.locator("[data-search-input]").fill("深模块");
-    const memoResult = page
+    await page.locator("[data-search-input]").fill("Spring");
+    const springResult = page
       .locator("[data-search-dialog]")
-      .locator('a[data-search-result-link][href^="/memos"]');
-    await expect(memoResult).toBeVisible();
-    await expect(memoResult.locator("[data-search-result-type]")).toHaveText(
-      "动态",
+      .locator(
+        'a[data-search-result-link][href^="/posts/spring-common-annotations"]',
+      );
+    await expect(springResult).toBeVisible();
+    await expect(springResult.locator("[data-search-result-type]")).toHaveText(
+      "文章",
     );
 
-    await memoResult.click();
-    await expect(page).toHaveURL(/\/memos\/?$/);
-    await expect(page.locator("main h1")).toHaveText("动态");
+    await springResult.click();
+    await expect(page).toHaveURL(/\/posts\/spring-common-annotations\/?$/);
+    await expect(page.locator("article h1")).toContainText(
+      "Spring 常用注解总结",
+    );
     await expect(page.locator("[data-search-dialog]")).toBeHidden();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
     expect(

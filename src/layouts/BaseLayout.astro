@@ -12,6 +12,8 @@ interface Props {
   title?: string;
   description?: string;
   mainClass?: string;
+  showReadingProgress?: boolean;
+  hasMobileToc?: boolean;
   ogType?: 'website' | 'article';
   ogImage?: OgImageSource;
   publishedTime?: Date;
@@ -23,7 +25,9 @@ const siteConfig = loadSiteConfig();
 const {
   title,
   description,
-  mainClass = 'max-w-4xl',
+  mainClass = 'max-w-[44rem]',
+  showReadingProgress = false,
+  hasMobileToc = false,
   ogType = 'website',
   ogImage,
   publishedTime,
@@ -52,9 +56,12 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfbf9" />
     <script is:inline>
       (() => {
         const storageKey = 'theme';
+        const lightCanvas = '#fcfbf9';
+        const darkCanvas = '#111110';
 
         const resolveTheme = () => {
           let stored = null;
@@ -73,9 +80,17 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
               : 'light';
         };
 
-        const applyThemeToRoot = (root, theme) => {
+        const applyThemeToDoc = (doc, theme) => {
+          const root = doc.documentElement;
           root.classList.toggle('dark', theme === 'dark');
           root.dataset.theme = theme;
+          const themeMeta = doc.querySelector('meta[name="theme-color"]');
+          if (themeMeta) {
+            themeMeta.setAttribute(
+              'content',
+              theme === 'dark' ? darkCanvas : lightCanvas,
+            );
+          }
         };
 
         const getActiveTheme = () => {
@@ -88,7 +103,7 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
             : resolveTheme();
         };
 
-        applyThemeToRoot(document.documentElement, resolveTheme());
+        applyThemeToDoc(document, resolveTheme());
 
         if (!window.__tuzukuThemeSyncBound) {
           window.__tuzukuThemeSyncBound = true;
@@ -97,15 +112,12 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
           document.addEventListener('astro:before-swap', (event) => {
             pendingTheme = getActiveTheme();
             if (event.newDocument) {
-              applyThemeToRoot(event.newDocument.documentElement, pendingTheme);
+              applyThemeToDoc(event.newDocument, pendingTheme);
             }
           });
 
           document.addEventListener('astro:after-swap', () => {
-            applyThemeToRoot(
-              document.documentElement,
-              pendingTheme ?? resolveTheme(),
-            );
+            applyThemeToDoc(document, pendingTheme ?? resolveTheme());
             pendingTheme = null;
           });
         }
@@ -169,17 +181,21 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
     <a
       href="#main-content"
       data-pagefind-ignore
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:text-paper"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-3.5 py-2 focus:text-xs focus:font-medium focus:text-paper"
     >
       跳至正文
     </a>
 
-    <SiteHeader siteConfig={siteConfig} currentPath={Astro.url.pathname} />
+    <SiteHeader
+      siteConfig={siteConfig}
+      currentPath={Astro.url.pathname}
+      showReadingProgress={showReadingProgress}
+    />
 
     <main
       id="main-content"
       class:list={[
-        'mx-auto w-full flex-1 px-5 pt-12 sm:px-8 sm:pt-16',
+        'mx-auto w-full flex-1 px-5 pt-6 sm:px-6 sm:pt-10',
         mainClass,
       ]}
     >
@@ -188,7 +204,66 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
 
     <SiteFooter siteConfig={siteConfig} />
 
-    <SearchModal />
+    <div
+      data-floating-controls
+      data-visible="false"
+      data-pagefind-ignore
+      class="fixed right-4 bottom-5 z-20 flex flex-col items-center gap-1.5 sm:right-6 sm:bottom-6"
+    >
+      {
+        hasMobileToc && (
+          <button
+            type="button"
+            data-mobile-toc-jump
+            aria-label="打开文章目录"
+            title="文章目录"
+            class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-paper/95 text-ink-muted backdrop-blur-xs transition-colors hover:border-ink/40 hover:text-ink lg:hidden"
+          >
+            <svg
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="8" x2="21" y1="6" y2="6" />
+              <line x1="8" x2="21" y1="12" y2="12" />
+              <line x1="8" x2="21" y1="18" y2="18" />
+              <line x1="3" x2="3.01" y1="6" y2="6" />
+              <line x1="3" x2="3.01" y1="12" y2="12" />
+              <line x1="3" x2="3.01" y1="18" y2="18" />
+            </svg>
+          </button>
+        )
+      }
+
+      <button
+        type="button"
+        data-back-to-top
+        data-visible="false"
+        aria-label="返回页面顶部"
+        title="返回顶部"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-paper/95 text-ink-muted backdrop-blur-xs transition-colors hover:border-ink/40 hover:text-ink"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+      </button>
+    </div>
+
+    <SearchModal navItems={siteConfig.nav} />
 
     <script>
       import { bindClientLifecycle } from '../scripts/lifecycle';

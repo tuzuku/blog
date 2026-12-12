@@ -3,14 +3,12 @@ import { readDistHtml } from "./helpers";
 
 const CORE_ROUTES = [
   "index.html",
-  "posts/index.html",
-  "posts/editorial-paper-writing/index.html",
-  "posts/technical-writing-showcase/index.html",
-  "memos/index.html",
+  "posts/tools-for-managing-stress/index.html",
+  "posts/my-fomo/index.html",
+  "posts/spring-common-annotations/index.html",
   "categories/index.html",
   "tags/index.html",
   "archive/index.html",
-  "about/index.html",
 ] as const;
 
 describe("static build output: Astro View Transitions (ClientRouter)", () => {

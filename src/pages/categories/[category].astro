@@ -32,53 +32,36 @@ const { category } = Astro.props;
   title={`分类：${category.name}`}
   description={`分类「${category.name}」下的全部已发布文章。`}
 >
-  <section class="max-w-[68ch]">
-    <header class="mb-8 border-b border-border pb-6">
-      <div class="mb-3 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+  <section>
+    <header class="border-b border-border pt-4 pb-6 sm:pt-6">
+      <div class="mb-3 text-xs text-ink-faint">
         <a
           href="/categories"
-          class="inline-flex items-center gap-1 transition-colors hover:text-accent"
+          class="transition-colors hover:text-ink"
         >
-          <span aria-hidden="true">←</span>
-          <span>全部分类</span>
+          ← 分类
         </a>
-        <span aria-hidden="true" class="text-border">·</span>
-        <a href="/tags" class="transition-colors hover:text-accent">标签</a>
-        <span aria-hidden="true" class="text-border">·</span>
-        <a href="/archive" class="transition-colors hover:text-accent">归档</a>
       </div>
 
       <div class="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+        <h1 class="text-2xl leading-tight font-semibold tracking-[-0.025em] text-ink sm:text-[26px]">
           {category.name}
         </h1>
-        <p class="font-mono text-xs text-ink-muted">
-          共 {category.count} 篇
+        <p class="text-xs text-ink-faint tabular-nums">
+          {category.count} 篇
         </p>
       </div>
-      <p class="mt-3 text-base text-ink-muted">
-        分类「{category.name}」下的已发布长文，按置顶与发布时间排序。
-      </p>
     </header>
 
     {
       category.posts.length > 0 ? (
-        <div class="divide-y divide-border">
+        <div class="divide-y divide-border-subtle pt-6">
           {category.posts.map((post) => (
             <PostCard post={post} headingLevel="h2" />
           ))}
         </div>
       ) : (
-        <div class="rounded-lg border border-border bg-surface/40 px-5 py-10 text-center">
-          <p class="text-sm text-ink-muted">该分类下暂无已发布文章。</p>
-          <a
-            href="/posts"
-            class="mt-4 inline-flex items-center gap-1 text-sm text-accent transition-colors hover:text-accent-hover"
-          >
-            <span>浏览全部文章</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
+        <p class="py-12 text-sm text-ink-muted">暂无文章。</p>
       )
     }
   </section>

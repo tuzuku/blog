@@ -60,7 +60,13 @@ const coverOgImage = post.data.cover
 <BaseLayout
   title={post.data.title}
   description={post.data.description}
-  mainClass={tocHeadings.length > 0 ? 'max-w-5xl' : 'max-w-4xl'}
+  mainClass={
+    tocHeadings.length > 0
+      ? 'max-w-[44rem] lg:max-w-[58rem] xl:max-w-none'
+      : 'max-w-[44rem]'
+  }
+  showReadingProgress={true}
+  hasMobileToc={tocHeadings.length > 0}
   ogType="article"
   ogImage={coverOgImage?.src}
   publishedTime={post.data.pubDate}
@@ -70,78 +76,81 @@ const coverOgImage = post.data.cover
   <div
     class:list={[
       tocHeadings.length > 0
-        ? 'lg:grid lg:grid-cols-[minmax(0,68ch)_14rem] lg:items-start lg:justify-between lg:gap-12'
-        : 'max-w-[68ch]',
+        ? 'lg:grid lg:grid-cols-[minmax(0,41rem)_12.5rem] lg:justify-between lg:gap-10 xl:grid-cols-[1fr_41rem_1fr] xl:gap-0'
+        : undefined,
     ]}
   >
     <article
+      data-article-body
       data-pagefind-body
       data-pagefind-meta="type:文章"
-      class="min-w-0 max-w-[68ch]"
+      class:list={[
+        'min-w-0',
+        tocHeadings.length > 0 ? 'xl:col-start-2' : undefined,
+      ]}
     >
-      <header class="mb-8 border-b border-border pb-7">
-        <div class="mb-4 flex flex-wrap items-center gap-2 text-xs">
+      <header class="mb-9 border-b border-border pt-2 pb-7 sm:pt-4">
+        <div
+          data-pagefind-ignore
+          class="mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint"
+        >
           <a
             href={getCategoryUrl(post.data.category)}
-            class="inline-flex items-center rounded-md bg-accent-soft px-2.5 py-1 font-medium text-accent transition-colors hover:bg-accent hover:text-paper"
+            class="text-ink-muted transition-colors hover:text-ink"
           >
             {post.data.category}
           </a>
           {
             post.data.pinned && (
-              <span
-                data-pagefind-ignore
-                class="inline-flex items-center rounded-md border border-border bg-surface px-2 py-1 font-mono text-[11px] text-ink-muted"
-              >
-                置顶
-              </span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span class="font-medium text-accent">置顶</span>
+              </>
             )
           }
         </div>
 
-        <h1 class="font-serif text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+        <h1 class="text-[26px] leading-[1.32] font-semibold tracking-[-0.025em] text-ink sm:text-[31px]">
           {post.data.title}
         </h1>
 
-        <p class="mt-4 text-base leading-relaxed text-ink-muted">
-          {post.data.description}
-        </p>
-
         <div
           data-pagefind-ignore
-          class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-xs text-ink-muted"
+          class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-faint tabular-nums"
         >
-          <span>
-            发布于{' '}
-            <time datetime={post.data.pubDate.toISOString()}>
-              {formattedPubDate}
-            </time>
-          </span>
+          <time datetime={post.data.pubDate.toISOString()} class="font-mono">
+            {formattedPubDate}
+          </time>
           {
             formattedUpdatedDate && post.data.updatedDate && (
-              <span>
-                更新于{' '}
-                <time datetime={post.data.updatedDate.toISOString()}>
-                  {formattedUpdatedDate}
-                </time>
-              </span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  更新{' '}
+                  <time datetime={post.data.updatedDate.toISOString()} class="font-mono">
+                    {formattedUpdatedDate}
+                  </time>
+                </span>
+              </>
             )
           }
+          <span aria-hidden="true">·</span>
           <span>共 {stats.words} 字</span>
-          <span>约 {stats.minutes} 分钟阅读</span>
+          <span aria-hidden="true">·</span>
+          <span>约 {stats.minutes} 分钟</span>
         </div>
 
         {
           post.data.tags.length > 0 && (
             <ul
               aria-label="文章标签"
-              class="mt-4 flex flex-wrap items-center gap-2"
+              class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
             >
               {post.data.tags.map((tag) => (
                 <li>
                   <a
                     href={getTagUrl(tag)}
-                    class="inline-flex items-center rounded-md border border-border bg-surface/60 px-2.5 py-0.5 text-xs text-ink-muted transition-colors hover:border-accent/50 hover:text-accent"
+                    class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
                   >
                     #{tag}
                   </a>
@@ -154,7 +163,10 @@ const coverOgImage = post.data.cover
 
       {
         post.data.cover && (
-          <figure class="mb-8 overflow-hidden rounded-lg border border-border">
+          <figure
+            data-article-cover
+            class="mb-9 overflow-hidden rounded-lg border border-border"
+          >
             <Image
               src={post.data.cover}
               alt={post.data.title}
@@ -170,24 +182,24 @@ const coverOgImage = post.data.cover
         <Content />
       </div>
 
-      <footer data-pagefind-ignore class="mt-14 border-t border-border pt-8">
-        {
-          (prevPost || nextPost) && (
+      {
+        (prevPost || nextPost) && (
+          <footer data-pagefind-ignore class="mt-16 border-t border-border pt-8">
             <nav
               aria-label="文章上下篇导航"
-              class="grid gap-4 sm:grid-cols-2"
+              class="grid gap-6 sm:grid-cols-2"
             >
               <div>
                 {prevPost && (
                   <a
                     href={getPostUrl(prevPost.id)}
                     rel="prev"
-                    class="group flex h-full flex-col rounded-lg border border-border bg-surface/40 p-4 transition-colors hover:border-accent/50 hover:bg-surface"
+                    class="group flex flex-col gap-1.5"
                   >
-                    <span class="font-mono text-xs text-ink-muted">
+                    <span class="font-mono text-xs text-ink-faint">
                       ← 上一篇
                     </span>
-                    <span class="mt-1.5 font-serif text-base font-medium text-ink transition-colors group-hover:text-accent">
+                    <span class="text-[15px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
                       {prevPost.data.title}
                     </span>
                   </a>
@@ -199,31 +211,21 @@ const coverOgImage = post.data.cover
                   <a
                     href={getPostUrl(nextPost.id)}
                     rel="next"
-                    class="group flex h-full flex-col rounded-lg border border-border bg-surface/40 p-4 transition-colors hover:border-accent/50 hover:bg-surface sm:items-end"
+                    class="group flex flex-col gap-1.5 sm:items-end"
                   >
-                    <span class="font-mono text-xs text-ink-muted">
+                    <span class="font-mono text-xs text-ink-faint">
                       下一篇 →
                     </span>
-                    <span class="mt-1.5 font-serif text-base font-medium text-ink transition-colors group-hover:text-accent">
+                    <span class="text-[15px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
                       {nextPost.data.title}
                     </span>
                   </a>
                 )}
               </div>
             </nav>
-          )
-        }
-
-        <div class:list={[prevPost || nextPost ? 'mt-6' : undefined]}>
-          <a
-            href="/posts"
-            class="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-accent"
-          >
-            <span>←</span>
-            <span>返回全部文章</span>
-          </a>
-        </div>
-      </footer>
+          </footer>
+        )
+      }
 
       <GiscusComments enabled={post.data.comments} />
     </article>

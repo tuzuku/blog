@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const LIGHT_PAPER_RGB = "rgb(250, 249, 246)";
-const DARK_CHARCOAL_RGB = "rgb(22, 22, 21)";
+const LIGHT_PAPER_RGB = "rgb(252, 251, 249)";
+const DARK_CHARCOAL_RGB = "rgb(17, 17, 16)";
 
 test.describe("Editorial Paper theme & responsive shell", () => {
   test("defaults to light mode when system prefers light", async ({
@@ -60,7 +60,7 @@ test.describe("Editorial Paper theme & responsive shell", () => {
     await context.close();
   });
 
-  test("toggles theme manually and persists dark mode across reload and /about navigation without flash", async ({
+  test("toggles theme manually and persists dark mode across reload and /archive navigation without flash", async ({
     browser,
     baseURL,
   }) => {
@@ -126,12 +126,12 @@ test.describe("Editorial Paper theme & responsive shell", () => {
       ),
     ).toBe(DARK_CHARCOAL_RGB);
 
-    // Navigate to /about and verify persisted dark mode + Markdown content
+    // Navigate to /archive and verify persisted dark mode
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/about"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
       .click();
-    await expect(page).toHaveURL(/\/about\/?$/);
-    await expect(page.locator("main h1")).toContainText("关于");
+    await expect(page).toHaveURL(/\/archive\/?$/);
+    await expect(page.locator("main h1")).toContainText("归档");
 
     const aboutObservations = await page.evaluate(
       () =>
@@ -172,7 +172,7 @@ test.describe("Editorial Paper theme & responsive shell", () => {
     await context.close();
   });
 
-  test("opens mobile navigation menu on small screens and navigates to /about", async ({
+  test("opens mobile navigation menu on small screens and navigates to /archive", async ({
     browser,
     baseURL,
   }) => {
@@ -196,9 +196,18 @@ test.describe("Editorial Paper theme & responsive shell", () => {
     await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
     await expect(mobileNav).toBeVisible();
 
-    await mobileNav.locator('a[href="/about"]').click();
-    await expect(page).toHaveURL(/\/about\/?$/);
-    await expect(page.locator("main h1")).toContainText("关于");
+    // Clicking outside the header closes the mobile navigation drawer
+    await page.mouse.click(20, 420);
+    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
+    await expect(mobileNav).toBeHidden();
+
+    // Reopen and navigate to /archive
+    await menuToggle.click();
+    await expect(mobileNav).toBeVisible();
+
+    await mobileNav.locator('a[href="/archive"]').click();
+    await expect(page).toHaveURL(/\/archive\/?$/);
+    await expect(page.locator("main h1")).toContainText("归档");
 
     await context.close();
   });

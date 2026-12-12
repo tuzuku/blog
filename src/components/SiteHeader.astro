@@ -1,13 +1,16 @@
 ---
+import { renderSiteHeaderAvatarSvg } from '../lib/site-avatar';
 import type { SiteConfig } from '../lib/site-config';
 import ThemeToggle from './ThemeToggle.astro';
 
 interface Props {
   siteConfig: SiteConfig;
   currentPath: string;
+  showReadingProgress?: boolean;
 }
 
-const { siteConfig, currentPath } = Astro.props;
+const { siteConfig, currentPath, showReadingProgress = false } = Astro.props;
+const avatarSvg = renderSiteHeaderAvatarSvg(siteConfig, 28);
 
 function normalizePath(pathname: string): string {
   if (pathname === '/') {
@@ -24,7 +27,16 @@ function isNavActive(href: string): boolean {
   }
   const normalizedHref = normalizePath(href);
   if (normalizedHref === '/') {
-    return normalizedCurrent === '/';
+    return normalizedCurrent === '/' || /^\/\d+$/.test(normalizedCurrent);
+  }
+  if (
+    normalizedHref === '/archive' &&
+    (normalizedCurrent === '/categories' ||
+      normalizedCurrent.startsWith('/categories/') ||
+      normalizedCurrent === '/tags' ||
+      normalizedCurrent.startsWith('/tags/'))
+  ) {
+    return true;
   }
   return (
     normalizedCurrent === normalizedHref ||
@@ -34,23 +46,39 @@ function isNavActive(href: string): boolean {
 ---
 
 <header
+  data-site-header
+  data-scrolled="false"
   data-pagefind-ignore
-  class="sticky top-0 z-30 border-b border-border bg-paper/95 backdrop-blur-sm"
+  class="sticky top-0 z-30"
 >
-  <div class="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+  {
+    showReadingProgress && (
+      <div class="reading-progress-track" aria-hidden="true">
+        <div
+          class="reading-progress-bar"
+          data-reading-progress
+          data-active="false"
+        />
+      </div>
+    )
+  }
+
+  <div class="mx-auto flex max-w-[44rem] items-center justify-between gap-4 px-5 py-4 sm:px-6">
     <a
       href="/"
-      class="group inline-flex items-baseline gap-2 font-serif text-xl font-semibold tracking-tight text-ink transition-colors hover:text-accent"
+      class="group inline-flex items-center gap-2.5 text-[15.5px] font-semibold tracking-[-0.02em] text-ink transition-colors hover:text-accent"
     >
-      <span>{siteConfig.title}</span>
       <span
-        class="inline-block h-1.5 w-1.5 rounded-full bg-accent transition-transform group-hover:scale-125"
+        data-site-avatar
+        class="inline-flex h-7 w-7 shrink-0 items-center justify-center"
         aria-hidden="true"
-      ></span>
+        set:html={avatarSvg}
+      />
+      <span>{siteConfig.title}</span>
     </a>
 
-    <div class="flex items-center gap-2 sm:gap-5">
-      <nav aria-label="主导航" class="hidden items-center gap-1 md:flex">
+    <div class="flex items-center gap-4 sm:gap-5">
+      <nav aria-label="主导航" class="hidden items-center gap-5 md:flex">
         {
           siteConfig.nav.map((item) => {
             const active = isNavActive(item.href);
@@ -59,10 +87,10 @@ function isNavActive(href: string): boolean {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 class:list={[
-                  'rounded-md px-3 py-1.5 text-sm transition-colors',
+                  'text-[13.5px] transition-colors',
                   active
-                    ? 'bg-accent-soft font-medium text-accent'
-                    : 'text-ink-muted hover:bg-surface hover:text-ink',
+                    ? 'font-medium text-ink underline decoration-ink/35 underline-offset-[6px]'
+                    : 'text-ink-muted hover:text-ink',
                 ]}
               >
                 {item.label}
@@ -72,18 +100,23 @@ function isNavActive(href: string): boolean {
         }
       </nav>
 
-      <div class="flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        class="hidden h-3.5 w-px bg-border md:inline-block"
+      />
+
+      <div class="flex items-center gap-1">
         <button
           type="button"
           data-search-trigger
           aria-label="搜索全站内容"
           aria-haspopup="dialog"
           aria-controls="site-search-dialog"
-          aria-keyshortcuts="Meta+K Control+K"
-          class="inline-flex h-9 w-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent text-ink-muted transition-colors hover:border-border hover:bg-surface hover:text-ink sm:w-auto sm:border-border sm:bg-surface/60 sm:px-2.5"
+          aria-keyshortcuts="Meta+K Control+K /"
+          class="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-ink-muted transition-colors hover:bg-surface hover:text-ink"
         >
           <svg
-            class="h-4 w-4 shrink-0"
+            class="h-3.5 w-3.5 shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -95,10 +128,9 @@ function isNavActive(href: string): boolean {
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <span class="hidden text-xs sm:inline">搜索</span>
           <kbd
             data-search-shortcut
-            class="hidden rounded border border-border bg-paper px-1.5 py-0.5 font-mono text-[11px] leading-none text-ink-muted sm:inline-flex"
+            class="hidden font-mono text-[11px] leading-none text-ink-faint sm:inline"
           >
             ⌘K
           </kbd>
@@ -112,14 +144,15 @@ function isNavActive(href: string): boolean {
           aria-expanded="false"
           aria-controls="mobile-nav"
           aria-label="打开导航菜单"
-          class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-transparent text-ink-muted transition-colors hover:border-border hover:bg-surface hover:text-ink md:hidden"
+          class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface hover:text-ink md:hidden"
         >
           <svg
-            class="h-5 w-5"
+            data-mobile-menu-icon-open
+            class="h-[18px] w-[18px]"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="1.7"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
@@ -127,6 +160,20 @@ function isNavActive(href: string): boolean {
             <line x1="4" x2="20" y1="7" y2="7" />
             <line x1="4" x2="20" y1="12" y2="12" />
             <line x1="4" x2="20" y1="17" y2="17" />
+          </svg>
+          <svg
+            data-mobile-menu-icon-close
+            class="hidden h-[18px] w-[18px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
           </svg>
         </button>
       </div>
@@ -137,9 +184,9 @@ function isNavActive(href: string): boolean {
     id="mobile-nav"
     aria-label="移动端导航"
     hidden
-    class="border-t border-border bg-paper px-5 py-3 md:hidden"
+    class="border-t border-b border-border bg-paper px-5 py-3 md:hidden"
   >
-    <ul class="flex flex-col gap-1">
+    <ul class="mx-auto flex max-w-[44rem] flex-col gap-0.5">
       {
         siteConfig.nav.map((item) => {
           const active = isNavActive(item.href);
@@ -149,10 +196,10 @@ function isNavActive(href: string): boolean {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 class:list={[
-                  'block rounded-md px-3 py-2 text-sm transition-colors',
+                  'block rounded-md px-2 py-2 text-sm transition-colors',
                   active
-                    ? 'bg-accent-soft font-medium text-accent'
-                    : 'text-ink-muted hover:bg-surface hover:text-ink',
+                    ? 'font-medium text-ink'
+                    : 'text-ink-muted hover:text-ink',
                 ]}
               >
                 {item.label}

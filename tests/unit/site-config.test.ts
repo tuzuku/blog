@@ -12,14 +12,8 @@ author:
 nav:
   - label: 首页
     href: /
-  - label: 文章
-    href: /posts
-  - label: 动态
-    href: /memos
   - label: 归档
     href: /archive
-  - label: 关于
-    href: /about
 categories:
   - 技术
   - 随笔
@@ -33,10 +27,7 @@ socials:
     href: mailto:hello@example.com
     icon: email
 pagination:
-  homePostsCount: 5
-  homeMemosCount: 3
-  postsPerPage: 10
-  memosPerPage: 15
+  homePostsCount: 10
 defaultOgImage: /og-default.svg
 giscus:
   enabled: false
@@ -59,20 +50,11 @@ describe("site.config.yml schema validation", () => {
       name: "tuzuku",
       bio: "记录工程实践、阅读笔记与日常想法。",
     });
-    expect(config.nav).toHaveLength(5);
-    expect(config.nav.map((item) => item.href)).toEqual([
-      "/",
-      "/posts",
-      "/memos",
-      "/archive",
-      "/about",
-    ]);
+    expect(config.nav).toHaveLength(2);
+    expect(config.nav.map((item) => item.href)).toEqual(["/", "/archive"]);
     expect(config.categories).toEqual(["技术", "随笔", "读书", "生活"]);
     expect(config.pagination).toEqual({
-      homePostsCount: 5,
-      homeMemosCount: 3,
-      postsPerPage: 10,
-      memosPerPage: 15,
+      homePostsCount: 10,
     });
     expect(config.defaultOgImage).toBe("/og-default.svg");
     expect(config.giscus.enabled).toBe(false);
@@ -84,22 +66,16 @@ describe("site.config.yml schema validation", () => {
     const config = loadSiteConfig();
 
     expect(config.lang).toBe("zh-CN");
-    expect(config.author.name).toBe("tuzuku");
+    expect(config.author.name.length).toBeGreaterThan(0);
     expect(config.categories).toEqual(["技术", "随笔", "读书", "生活"]);
     expect(
       config.nav.map((item) => ({ label: item.label, href: item.href })),
     ).toEqual([
       { label: "首页", href: "/" },
-      { label: "文章", href: "/posts" },
-      { label: "动态", href: "/memos" },
       { label: "归档", href: "/archive" },
-      { label: "关于", href: "/about" },
     ]);
     expect(config.siteUrl).toMatch(/^https?:\/\//);
-    expect(config.pagination.homePostsCount).toBeGreaterThanOrEqual(1);
-    expect(config.pagination.homeMemosCount).toBeGreaterThanOrEqual(1);
-    expect(config.pagination.postsPerPage).toBeGreaterThanOrEqual(1);
-    expect(config.pagination.memosPerPage).toBeGreaterThanOrEqual(1);
+    expect(config.pagination.homePostsCount).toBe(10);
     expect(config.giscus.enabled).toBe(false);
     expect(config.giscus.repo).toBe("");
     expect(config.giscus.repoId).toBe("");
@@ -118,7 +94,13 @@ describe("site.config.yml schema validation", () => {
     expect(() => parseSiteConfig(blankAuthorName)).toThrow(/author\.name/);
   });
 
-  it("accepts optional author.location and safe author.avatar paths while rejecting unsafe avatar URLs", () => {
+  it("accepts omitted author.bio, optional author.location, and safe author.avatar paths while rejecting unsafe avatar URLs", () => {
+    const withoutBio = VALID_YAML.replace(
+      "  bio: 记录工程实践、阅读笔记与日常想法。\n",
+      "",
+    );
+    expect(parseSiteConfig(withoutBio).author.bio).toBeUndefined();
+
     const withOptionalAuthorFields = VALID_YAML.replace(
       "  bio: 记录工程实践、阅读笔记与日常想法。\n",
       "  bio: 记录工程实践、阅读笔记与日常想法。\n  avatar: /avatar.png\n  location: 上海\n",
@@ -176,35 +158,27 @@ describe("site.config.yml schema validation", () => {
 
   it("rejects non-positive or non-integer pagination values", () => {
     const zeroHomePosts = VALID_YAML.replace(
-      "homePostsCount: 5",
+      "homePostsCount: 10",
       "homePostsCount: 0",
     );
     expect(() => parseSiteConfig(zeroHomePosts)).toThrow(
       /pagination\.homePostsCount/,
     );
 
-    const negativeHomeMemos = VALID_YAML.replace(
-      "homeMemosCount: 3",
-      "homeMemosCount: -2",
+    const decimalHomePosts = VALID_YAML.replace(
+      "homePostsCount: 10",
+      "homePostsCount: 2.5",
     );
-    expect(() => parseSiteConfig(negativeHomeMemos)).toThrow(
-      /pagination\.homeMemosCount/,
-    );
-
-    const decimalPostsPerPage = VALID_YAML.replace(
-      "postsPerPage: 10",
-      "postsPerPage: 2.5",
-    );
-    expect(() => parseSiteConfig(decimalPostsPerPage)).toThrow(
-      /pagination\.postsPerPage/,
+    expect(() => parseSiteConfig(decimalHomePosts)).toThrow(
+      /pagination\.homePostsCount/,
     );
 
-    const stringMemosPerPage = VALID_YAML.replace(
-      "memosPerPage: 15",
-      'memosPerPage: "15"',
+    const stringHomePosts = VALID_YAML.replace(
+      "homePostsCount: 10",
+      'homePostsCount: "10"',
     );
-    expect(() => parseSiteConfig(stringMemosPerPage)).toThrow(
-      /pagination\.memosPerPage/,
+    expect(() => parseSiteConfig(stringHomePosts)).toThrow(
+      /pagination\.homePostsCount/,
     );
   });
 
@@ -230,13 +204,13 @@ describe("site.config.yml schema validation", () => {
     expect(() => parseSiteConfig(emptyNav)).toThrow(/nav/);
 
     const unsafeNav = VALID_YAML.replace(
-      "href: /posts",
+      "href: /archive",
       "href: javascript:alert(1)",
     );
     expect(() => parseSiteConfig(unsafeNav)).toThrow(/nav/);
 
     const protocolRelativeNav = VALID_YAML.replace(
-      "href: /posts",
+      "href: /archive",
       "href: //evil.example.com",
     );
     expect(() => parseSiteConfig(protocolRelativeNav)).toThrow(/nav/);

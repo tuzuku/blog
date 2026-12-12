@@ -8,15 +8,16 @@ import {
   resolveDistHtmlPathFromUrl,
 } from "./helpers";
 
-const DEMO_POST_SLUG = "editorial-paper-writing";
-const DEMO_POST_TITLE = "用温暖纸张风搭建纯静态中文技术博客";
-const DRAFT_POST_SLUG = "draft-writing-template";
-const DRAFT_POST_TITLE = "草稿写作模板";
+const STRESS_POST_SLUG = "tools-for-managing-stress";
+const STRESS_POST_TITLE = "管理压力和焦虑的工具 | Huberman Lab Essentials";
+const FOMO_POST_SLUG = "my-fomo";
+const SPRING_POST_SLUG = "spring-common-annotations";
+const SPRING_POST_TITLE = "Spring 常用注解总结";
 
 describe("static build output: categories (/categories & /categories/<category>)", () => {
   const siteConfig = loadSiteConfig();
 
-  it("builds /categories listing all YAML preset categories with accurate published counts and links, excluding drafts", () => {
+  it("builds /categories listing all YAML preset categories with accurate published counts and links", () => {
     const html = readDistHtmlByUrl("/categories");
     const mainHtml = extractMain(html);
 
@@ -44,13 +45,12 @@ describe("static build output: categories (/categories & /categories/<category>)
       const overviewCount = Number(countMatch?.[1]);
       totalFromCategories += overviewCount;
 
-      // Overview count must exactly match the published articles rendered on /categories/<category>
       const categoryHtml = readDistHtmlByUrl(encodedHref);
       const categoryMain = extractMain(categoryHtml);
       const renderedArticles = (categoryMain.match(/<article\b/g) ?? []).length;
       expect(overviewCount).toBe(renderedArticles);
 
-      if (category === "技术") {
+      if (category === "技术" || category === "生活" || category === "随笔") {
         expect(overviewCount).toBeGreaterThanOrEqual(1);
       }
       if (overviewCount === 0) {
@@ -58,16 +58,12 @@ describe("static build output: categories (/categories & /categories/<category>)
       }
     }
 
-    expect(totalFromCategories).toBeGreaterThanOrEqual(1);
+    expect(totalFromCategories).toBeGreaterThanOrEqual(3);
     expect(mainHtml).toContain('href="/tags"');
     expect(mainHtml).toContain('href="/archive"');
-
-    // Draft post must never leak onto /categories
-    expect(html).not.toContain(DRAFT_POST_SLUG);
-    expect(html).not.toContain(DRAFT_POST_TITLE);
   });
 
-  it("builds /categories/<category> for every preset category including Chinese routes and excludes drafts", () => {
+  it("builds /categories/<category> for every preset category including Chinese routes", () => {
     for (const category of siteConfig.categories) {
       const encodedUrl = `/categories/${encodeURIComponent(category)}`;
       const html = readDistHtmlByUrl(encodedUrl);
@@ -84,35 +80,38 @@ describe("static build output: categories (/categories & /categories/<category>)
       expect(canonicalMatch?.[1]?.replace(/\/$/, "")).toBe(
         new URL(encodedUrl, siteConfig.siteUrl).href.replace(/\/$/, ""),
       );
-
-      // Zero draft leakage on every category page (including "随笔" where draft template lives)
-      expect(html).not.toContain(DRAFT_POST_SLUG);
-      expect(html).not.toContain(DRAFT_POST_TITLE);
     }
 
-    // "技术" lists the published demo post with metadata
     const techHtml = readDistHtmlByUrl(
       `/categories/${encodeURIComponent("技术")}`,
     );
-    expect(techHtml).toContain(`href="/posts/${DEMO_POST_SLUG}"`);
-    expect(techHtml).toContain(DEMO_POST_TITLE);
-    expect(techHtml).toContain("2026-03-15");
+    expect(techHtml).toContain(`href="/posts/${SPRING_POST_SLUG}"`);
+    expect(techHtml).toContain(SPRING_POST_TITLE);
+    expect(techHtml).toContain("2022-04-05");
   });
 });
 
 describe("static build output: tags (/tags & /tags/<tag>)", () => {
   const siteConfig = loadSiteConfig();
-  const PUBLISHED_DEMO_TAGS = ["Astro", "排版", "静态博客"] as const;
-  const DRAFT_ONLY_TAGS = ["草稿", "模板"] as const;
+  const PUBLISHED_TAGS = [
+    { tag: "Spring", slug: SPRING_POST_SLUG, title: SPRING_POST_TITLE },
+    { tag: "注解", slug: SPRING_POST_SLUG, title: SPRING_POST_TITLE },
+    { tag: "压力", slug: STRESS_POST_SLUG, title: STRESS_POST_TITLE },
+    {
+      tag: "Andrew Huberman",
+      slug: STRESS_POST_SLUG,
+      title: STRESS_POST_TITLE,
+    },
+  ] as const;
 
-  it("builds /tags listing all published post tags with accurate counts and links while excluding draft-only tags", () => {
+  it("builds /tags listing all published post tags with accurate counts and links", () => {
     const html = readDistHtmlByUrl("/tags");
     const mainHtml = extractMain(html);
 
     expect(html).toContain(`<title>标签 · ${siteConfig.title}</title>`);
     expect(html).toMatch(/<h1[\s>][\s\S]*?标签[\s\S]*?<\/h1>/);
 
-    for (const tag of PUBLISHED_DEMO_TAGS) {
+    for (const { tag } of PUBLISHED_TAGS) {
       const encodedHref = `/tags/${encodeURIComponent(tag)}`;
       const tagLinkMatch = mainHtml.match(
         new RegExp(`<a[^>]*href="${encodedHref}"[^>]*>([\\s\\S]*?)</a>`),
@@ -128,7 +127,6 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
       const overviewCount = Number(countMatches?.[1]);
       expect(overviewCount).toBeGreaterThanOrEqual(1);
 
-      // Count on /tags must match rendered articles on /tags/<tag>
       const tagPageHtml = readDistHtmlByUrl(encodedHref);
       const renderedArticles = (
         extractMain(tagPageHtml).match(/<article\b/g) ?? []
@@ -136,23 +134,12 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
       expect(overviewCount).toBe(renderedArticles);
     }
 
-    // Quick links to sibling aggregation views
     expect(mainHtml).toContain('href="/categories"');
     expect(mainHtml).toContain('href="/archive"');
-
-    // Draft-only tags and draft posts must never appear on /tags
-    for (const draftTag of DRAFT_ONLY_TAGS) {
-      expect(html).not.toContain(
-        `href="/tags/${encodeURIComponent(draftTag)}"`,
-      );
-      expect(html).not.toContain(`#${draftTag}`);
-    }
-    expect(html).not.toContain(DRAFT_POST_SLUG);
-    expect(html).not.toContain(DRAFT_POST_TITLE);
   });
 
-  it("builds /tags/<tag> for each published tag (English & Chinese) and never generates routes for draft-only tags", () => {
-    for (const tag of PUBLISHED_DEMO_TAGS) {
+  it("builds /tags/<tag> for each published tag (English & Chinese)", () => {
+    for (const { tag, slug, title } of PUBLISHED_TAGS) {
       const encodedUrl = `/tags/${encodeURIComponent(tag)}`;
       const html = readDistHtmlByUrl(encodedUrl);
 
@@ -169,24 +156,8 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
         new URL(encodedUrl, siteConfig.siteUrl).href.replace(/\/$/, ""),
       );
 
-      expect(html).toContain(`href="/posts/${DEMO_POST_SLUG}"`);
-      expect(html).toContain(DEMO_POST_TITLE);
-      expect(html).toContain(
-        `href="/categories/${encodeURIComponent("技术")}"`,
-      );
-
-      expect(html).not.toContain(DRAFT_POST_SLUG);
-      expect(html).not.toContain(DRAFT_POST_TITLE);
-    }
-
-    for (const draftTag of DRAFT_ONLY_TAGS) {
-      const draftTagPath = resolveDistHtmlPathFromUrl(
-        `/tags/${encodeURIComponent(draftTag)}`,
-      );
-      expect(
-        existsSync(draftTagPath),
-        `Expected draft-only tag route /tags/${draftTag} not to be built`,
-      ).toBe(false);
+      expect(html).toContain(`href="/posts/${slug}"`);
+      expect(html).toContain(title);
     }
   });
 });
@@ -194,7 +165,7 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
 describe("static build output: yearly archive (/archive) & taxonomy cross-links", () => {
   const siteConfig = loadSiteConfig();
 
-  it("builds /archive grouped reverse-chronologically by year with dates, post links, category links, quick taxonomy links, and no draft leakage", () => {
+  it("builds /archive grouped reverse-chronologically by year (2026 then 2022) with dates, post links, and category links", () => {
     const html = readDistHtmlByUrl("/archive");
     const mainHtml = extractMain(html);
 
@@ -208,20 +179,19 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
       new URL("/archive", siteConfig.siteUrl).href.replace(/\/$/, ""),
     );
 
-    // Quick links to /categories and /tags
     expect(mainHtml).toContain('href="/categories"');
     expect(mainHtml).toContain('href="/tags"');
 
-    // Yearly sections are sorted strictly descending and each section's count matches its list items
     const yearSections = Array.from(
       mainHtml.matchAll(
         /<section[^>]*aria-labelledby="archive-year-(\d{4})"[^>]*>([\s\S]*?)<\/section>/g,
       ),
     );
-    expect(yearSections.length).toBeGreaterThanOrEqual(1);
+    expect(yearSections.length).toBeGreaterThanOrEqual(2);
 
     const years = yearSections.map((m) => Number(m[1]));
     expect(years).toContain(2026);
+    expect(years).toContain(2022);
     for (let i = 1; i < years.length; i += 1) {
       expect(years[i - 1]).toBeGreaterThan(years[i] ?? 0);
     }
@@ -237,36 +207,24 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
 
     const headerTotalMatch = mainHtml.match(/共\s*(\d+)\s*篇文章/);
     expect(Number(headerTotalMatch?.[1])).toBe(archivedPostTotal);
-    expect(archivedPostTotal).toBeGreaterThanOrEqual(1);
+    expect(archivedPostTotal).toBeGreaterThanOrEqual(3);
 
-    // Published demo posts appear in strict reverse-chronological order (2026-03-22 before pinned 2026-03-15)
-    expect(mainHtml).toContain("2026-03-22");
-    expect(mainHtml).toContain("2026-03-15");
-    expect(mainHtml).toContain(`href="/posts/${DEMO_POST_SLUG}"`);
-    expect(mainHtml).toContain(DEMO_POST_TITLE);
-    expect(mainHtml).toContain(
-      `href="/categories/${encodeURIComponent("技术")}"`,
-    );
-    const newerArchiveIdx = mainHtml.indexOf(
-      'href="/posts/technical-writing-showcase"',
-    );
-    const olderPinnedArchiveIdx = mainHtml.indexOf(
-      `href="/posts/${DEMO_POST_SLUG}"`,
-    );
-    expect(newerArchiveIdx).toBeGreaterThan(-1);
-    expect(olderPinnedArchiveIdx).toBeGreaterThan(-1);
-    expect(newerArchiveIdx).toBeLessThan(olderPinnedArchiveIdx);
-
-    // Draft post strictly excluded
-    expect(html).not.toContain(DRAFT_POST_SLUG);
-    expect(html).not.toContain(DRAFT_POST_TITLE);
+    expect(mainHtml).toContain("2026-08-03");
+    expect(mainHtml).toContain("2026-07-30");
+    expect(mainHtml).toContain("2022-04-05");
+    const stressIdx = mainHtml.indexOf(`href="/posts/${STRESS_POST_SLUG}"`);
+    const fomoIdx = mainHtml.indexOf(`href="/posts/${FOMO_POST_SLUG}"`);
+    const springIdx = mainHtml.indexOf(`href="/posts/${SPRING_POST_SLUG}"`);
+    expect(stressIdx).toBeGreaterThan(-1);
+    expect(fomoIdx).toBeGreaterThan(stressIdx);
+    expect(springIdx).toBeGreaterThan(fomoIdx);
   });
 
-  it("connects every category, tag, and archive link on /, /posts, /posts/<slug>, /categories, /tags, and /archive to real built routes in dist/", () => {
+  it("connects every category, tag, and archive link on /, /posts/<slug>, /categories, /tags, and /archive to real built routes in dist/", () => {
     const pagesToCheck = [
       "/",
-      "/posts",
-      `/posts/${DEMO_POST_SLUG}`,
+      `/posts/${STRESS_POST_SLUG}`,
+      `/posts/${SPRING_POST_SLUG}`,
       "/categories",
       "/tags",
       "/archive",
@@ -296,6 +254,6 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
       }
     }
 
-    expect(verifiedLinks).toBeGreaterThanOrEqual(12);
+    expect(verifiedLinks).toBeGreaterThanOrEqual(10);
   });
 });

@@ -1,4 +1,26 @@
 ---
+import type { NavItem } from '../lib/site-config';
+
+interface Props {
+  navItems?: readonly NavItem[];
+}
+
+const { navItems = [] } = Astro.props;
+
+const quickLinks: { label: string; href: string; hint: string }[] = [
+  ...navItems.map((item) => ({
+    label: item.label,
+    href: item.href,
+    hint: item.href,
+  })),
+  { label: '分类', href: '/categories', hint: '/categories' },
+  { label: '标签', href: '/tags', hint: '/tags' },
+];
+
+const dedupedQuickLinks = quickLinks.filter(
+  (item, index, list) =>
+    list.findIndex((other) => other.href === item.href) === index,
+);
 ---
 
 <dialog
@@ -6,14 +28,14 @@
   data-search-dialog
   data-pagefind-ignore
   aria-labelledby="site-search-title"
-  class="search-dialog mx-auto mt-[8vh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-xl border border-border bg-paper p-0 text-ink shadow-2xl sm:mt-[12vh]"
+  class="search-dialog mx-auto mt-[8vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-xl border-0 bg-surface-elevated p-0 text-ink sm:mt-[12vh]"
 >
   <div class="flex max-h-[76vh] flex-col">
     <h2 id="site-search-title" class="sr-only">站内全文搜索</h2>
 
-    <div class="flex items-center gap-3 border-b border-border bg-paper px-4 py-3.5 sm:px-5">
+    <div class="flex items-center gap-3 border-b border-border px-4 py-3.5">
       <svg
-        class="h-4 w-4 shrink-0 text-ink-muted"
+        class="h-4 w-4 shrink-0 text-ink-faint"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -34,9 +56,9 @@
         autocapitalize="off"
         spellcheck="false"
         enterkeyhint="search"
-        placeholder="搜索文章或动态，支持中文与英文关键词…"
-        aria-label="搜索文章或动态"
-        class="min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-muted/75 focus:outline-none"
+        placeholder="搜索…"
+        aria-label="搜索文章"
+        class="min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-faint focus:outline-none"
       />
 
       <button
@@ -44,7 +66,7 @@
         data-search-clear
         hidden
         aria-label="清空搜索关键词"
-        class="inline-flex h-7 cursor-pointer items-center rounded px-2 text-xs text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+        class="inline-flex h-6 cursor-pointer items-center rounded px-2 text-xs text-ink-muted transition-colors hover:bg-surface hover:text-ink"
       >
         清空
       </button>
@@ -53,27 +75,47 @@
         type="button"
         data-search-close
         aria-label="关闭搜索弹窗"
-        class="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-border bg-surface/60 px-2 font-mono text-[11px] text-ink-muted transition-colors hover:border-accent/50 hover:text-ink"
+        class="inline-flex h-6 cursor-pointer items-center rounded border border-border px-1.5 font-mono text-[10px] text-ink-muted transition-colors hover:border-ink/40 hover:text-ink"
       >
-        <span>ESC</span>
+        ESC
       </button>
     </div>
 
-    <div class="min-h-40 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+    <div class="min-h-40 flex-1 overflow-y-auto px-3 py-3">
       <p
         data-search-status
         aria-live="polite"
-        class="mb-3 font-mono text-xs text-ink-muted"
+        class="mb-2 px-2 text-xs text-ink-faint"
       >
-        输入关键词检索已发布文章与动态
+        输入关键词搜索
       </p>
 
-      <ul data-search-results class="space-y-2.5"></ul>
+      <div data-search-quick-nav>
+        <ul class="grid gap-0.5 sm:grid-cols-2">
+          {
+            dedupedQuickLinks.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  data-search-quick-link
+                  class="group flex items-center justify-between gap-3 rounded-md px-2.5 py-2 text-[13.5px] text-ink-secondary transition-colors hover:bg-surface hover:text-ink"
+                >
+                  <span>{item.label}</span>
+                  <span class="font-mono text-[11px] text-ink-faint">
+                    {item.hint}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <ul data-search-results class="space-y-1"></ul>
     </div>
 
-    <div class="flex items-center justify-between gap-4 border-t border-border bg-surface/50 px-4 py-2.5 font-mono text-[11px] text-ink-muted sm:px-5">
-      <span>↑↓ 切换 · Enter 跳转 · ESC 关闭</span>
-      <span>Pagefind 全文索引</span>
+    <div class="flex items-center justify-between gap-2 border-t border-border bg-surface-soft px-4 py-2 font-mono text-[11px] text-ink-faint">
+      <span>↑↓ 移动 · ↵ 打开 · ESC 关闭</span>
     </div>
   </div>
 </dialog>

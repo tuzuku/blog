@@ -124,7 +124,11 @@ function transformShikiPreToCodeBlock(
                   "M9 9a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V9Z",
                   "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1",
                 ],
-                "code-copy-icon",
+                "code-copy-icon code-copy-icon-copy",
+              ),
+              createIconSvg(
+                ["M20 6 9 17l-5-5"],
+                "code-copy-icon code-copy-icon-check",
               ),
               {
                 type: "element",

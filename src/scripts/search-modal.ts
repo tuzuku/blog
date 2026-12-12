@@ -24,7 +24,7 @@ interface PagefindModule {
 
 const MAX_RESULTS = 10;
 const DEBOUNCE_MS = 120;
-const IDLE_STATUS = "输入关键词检索已发布文章与动态";
+const IDLE_STATUS = "输入关键词搜索";
 const LOADING_STATUS = "正在检索…";
 const UNAVAILABLE_STATUS =
   "当前尚未生成搜索索引，请先执行 pnpm build 后在预览或生产环境中使用搜索。";
@@ -38,6 +38,17 @@ function isApplePlatform(): boolean {
       ? `${navigator.platform ?? ""} ${navigator.userAgent ?? ""}`
       : "";
   return /(Mac|iPhone|iPad|iPod)/i.test(platform);
+}
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  const tagName = target.tagName;
+  if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") {
+    return true;
+  }
+  return target.isContentEditable;
 }
 
 function loadPagefind(): Promise<PagefindModule | null> {
@@ -65,12 +76,8 @@ function loadPagefind(): Promise<PagefindModule | null> {
   return pagefindPromise;
 }
 
-function resolveResultType(item: PagefindResultData): "文章" | "动态" {
-  const metaType = item.meta?.type?.trim();
-  if (metaType === "文章" || metaType === "动态") {
-    return metaType;
-  }
-  return item.url.startsWith("/memos") ? "动态" : "文章";
+function resolveResultType(item: PagefindResultData): string {
+  return item.meta?.type?.trim() || "文章";
 }
 
 function formatDisplayPath(url: string): string {
@@ -108,52 +115,66 @@ function buildExcerptFragment(excerptHtml: string): DocumentFragment {
 
 function createResultItemElement(
   item: PagefindResultData,
+  index: number,
   onSelect: () => void,
+  onHover: (idx: number) => void,
   signal: AbortSignal,
 ): HTMLLIElement {
   const resultType = resolveResultType(item);
-  const title =
-    item.meta?.title?.trim() || (resultType === "动态" ? "动态" : item.url);
+  const title = item.meta?.title?.trim() || item.url;
 
   const li = document.createElement("li");
 
   const link = document.createElement("a");
   link.href = item.url;
   link.dataset.searchResultLink = "";
+  link.dataset.active = index === 0 ? "true" : "false";
   link.className =
-    "group block rounded-lg border border-border bg-surface/40 p-3.5 transition-colors hover:border-accent/50 hover:bg-surface focus-visible:border-accent focus-visible:bg-surface";
+    "group block rounded-md px-3 py-2.5 transition-colors hover:bg-surface focus-visible:bg-surface";
   link.addEventListener("click", onSelect, { signal });
+  link.addEventListener("mouseenter", () => onHover(index), { signal });
 
-  const headerRow = document.createElement("div");
-  headerRow.className = "flex items-center gap-2";
+  const metaRow = document.createElement("div");
+  metaRow.className = "flex items-center justify-between gap-2";
+
+  const metaLeft = document.createElement("div");
+  metaLeft.className = "flex min-w-0 items-center gap-2";
 
   const badge = document.createElement("span");
   badge.dataset.searchResultType = resultType;
   badge.textContent = resultType;
   badge.className =
     resultType === "文章"
-      ? "inline-flex shrink-0 items-center rounded bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-medium text-accent"
-      : "inline-flex shrink-0 items-center rounded border border-border bg-paper px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted";
-
-  const titleEl = document.createElement("span");
-  titleEl.dataset.searchResultTitle = "";
-  titleEl.textContent = title;
-  titleEl.className =
-    "min-w-0 flex-1 truncate font-serif text-base font-medium text-ink transition-colors group-hover:text-accent";
+      ? "shrink-0 font-mono text-[11px] font-medium text-accent"
+      : "shrink-0 font-mono text-[11px] text-ink-muted";
 
   const pathEl = document.createElement("span");
   pathEl.textContent = formatDisplayPath(item.url);
-  pathEl.className =
-    "hidden shrink-0 font-mono text-[11px] text-ink-muted sm:inline";
+  pathEl.className = "truncate font-mono text-[11px] text-ink-faint";
 
-  headerRow.append(badge, titleEl, pathEl);
-  link.appendChild(headerRow);
+  metaLeft.append(badge, pathEl);
+
+  const enterHint = document.createElement("span");
+  enterHint.dataset.searchEnterHint = "";
+  enterHint.setAttribute("aria-hidden", "true");
+  enterHint.textContent = "↵";
+  enterHint.className = "shrink-0 font-mono text-[11px] text-ink-faint";
+
+  metaRow.append(metaLeft, enterHint);
+
+  const titleEl = document.createElement("div");
+  titleEl.dataset.searchResultTitle = "";
+  titleEl.textContent = title;
+  titleEl.className =
+    "mt-1 text-[15px] leading-snug font-medium tracking-[-0.01em] text-ink transition-colors group-hover:text-accent";
+
+  link.append(metaRow, titleEl);
 
   if (item.excerpt) {
     const excerptEl = document.createElement("p");
     excerptEl.dataset.searchResultExcerpt = "";
     excerptEl.className =
-      "search-excerpt mt-2 text-sm leading-relaxed text-ink-muted";
+      "search-excerpt mt-1 line-clamp-2 text-[13.5px] leading-relaxed text-ink-muted";
     excerptEl.appendChild(buildExcerptFragment(item.excerpt));
     link.appendChild(excerptEl);
   }
@@ -188,6 +209,9 @@ export function initSearchModal(): void {
   const resultsEl = dialog?.querySelector<HTMLUListElement>(
     "[data-search-results]",
   );
+  const quickNavEl = dialog?.querySelector<HTMLElement>(
+    "[data-search-quick-nav]",
+  );
   const closeButton = dialog?.querySelector<HTMLButtonElement>(
     "[data-search-close]",
   );
@@ -204,6 +228,35 @@ export function initSearchModal(): void {
   let isComposing = false;
   let lastFocusedElement: HTMLElement | null = null;
   let skipFocusRestore = false;
+  let activeIndex = -1;
+
+  const getResultLinks = (): HTMLAnchorElement[] =>
+    Array.from(
+      resultsEl.querySelectorAll<HTMLAnchorElement>(
+        "[data-search-result-link]",
+      ),
+    );
+
+  const setActiveIndex = (nextIndex: number, scrollIntoView = false) => {
+    const links = getResultLinks();
+    if (links.length === 0) {
+      activeIndex = -1;
+      return;
+    }
+    const normalized =
+      ((nextIndex % links.length) + links.length) % links.length;
+    activeIndex = normalized;
+
+    for (let i = 0; i < links.length; i += 1) {
+      const link = links[i];
+      if (!link) continue;
+      link.dataset.active = i === activeIndex ? "true" : "false";
+    }
+
+    if (scrollIntoView) {
+      links[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  };
 
   const clearDebounce = () => {
     if (debounceTimer !== null) {
@@ -218,11 +271,19 @@ export function initSearchModal(): void {
     }
   };
 
+  const setQuickNavVisible = (visible: boolean) => {
+    if (quickNavEl) {
+      quickNavEl.hidden = !visible;
+    }
+  };
+
   const resetToIdle = () => {
     clearDebounce();
     searchSequence += 1;
+    activeIndex = -1;
     resultsEl.replaceChildren();
     statusEl.textContent = IDLE_STATUS;
+    setQuickNavVisible(true);
     syncClearButton();
   };
 
@@ -234,6 +295,13 @@ export function initSearchModal(): void {
     }
   };
 
+  const quickLinks = dialog.querySelectorAll<HTMLAnchorElement>(
+    "[data-search-quick-link]",
+  );
+  for (const link of quickLinks) {
+    link.addEventListener("click", () => closeModal(false), { signal });
+  }
+
   const runSearch = async (rawQuery: string) => {
     const query = rawQuery.trim();
     if (!query) {
@@ -242,6 +310,7 @@ export function initSearchModal(): void {
     }
 
     const seq = ++searchSequence;
+    setQuickNavVisible(false);
     statusEl.textContent = LOADING_STATUS;
 
     const pagefind = await loadPagefind();
@@ -251,6 +320,7 @@ export function initSearchModal(): void {
 
     if (!pagefind) {
       resultsEl.replaceChildren();
+      activeIndex = -1;
       statusEl.textContent = UNAVAILABLE_STATUS;
       return;
     }
@@ -270,6 +340,7 @@ export function initSearchModal(): void {
 
       resultsEl.replaceChildren();
       if (items.length === 0) {
+        activeIndex = -1;
         statusEl.textContent = `未找到与「${query}」相关的内容`;
         return;
       }
@@ -281,17 +352,27 @@ export function initSearchModal(): void {
           : `找到 ${totalCount} 条相关结果`;
 
       const fragment = document.createDocumentFragment();
-      for (const item of items) {
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        if (!item) continue;
         fragment.appendChild(
-          createResultItemElement(item, () => closeModal(false), signal),
+          createResultItemElement(
+            item,
+            i,
+            () => closeModal(false),
+            (hoveredIndex) => setActiveIndex(hoveredIndex, false),
+            signal,
+          ),
         );
       }
       resultsEl.appendChild(fragment);
+      setActiveIndex(0, false);
     } catch {
       if (signal.aborted || seq !== searchSequence || !dialog.open) {
         return;
       }
       resultsEl.replaceChildren();
+      activeIndex = -1;
       statusEl.textContent = UNAVAILABLE_STATUS;
     }
   };
@@ -303,6 +384,7 @@ export function initSearchModal(): void {
       resetToIdle();
       return;
     }
+    setQuickNavVisible(false);
     debounceTimer = window.setTimeout(() => {
       debounceTimer = null;
       void runSearch(query);
@@ -329,12 +411,12 @@ export function initSearchModal(): void {
     if (input.value.trim().length > 0) {
       void runSearch(input.value);
     } else {
-      statusEl.textContent = IDLE_STATUS;
+      resetToIdle();
     }
   };
 
   const triggerButtons = document.querySelectorAll<HTMLButtonElement>(
-    "[data-search-trigger]",
+    "[data-search-trigger], [data-search-open]",
   );
   for (const button of triggerButtons) {
     button.addEventListener("click", openModal, { signal });
@@ -365,6 +447,9 @@ export function initSearchModal(): void {
   dialog.addEventListener(
     "close",
     () => {
+      if (dialog.open) {
+        return;
+      }
       clearDebounce();
       if (!skipFocusRestore && lastFocusedElement?.isConnected) {
         lastFocusedElement.focus();
@@ -412,34 +497,38 @@ export function initSearchModal(): void {
         closeModal();
         return;
       }
+
+      if (
+        event.key === "Enter" &&
+        !isComposing &&
+        !event.isComposing &&
+        document.activeElement === input
+      ) {
+        const links = getResultLinks();
+        const targetLink = links[Math.max(activeIndex, 0)];
+        if (targetLink) {
+          event.preventDefault();
+          targetLink.click();
+        }
+        return;
+      }
+
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
         return;
       }
-      const links = Array.from(
-        resultsEl.querySelectorAll<HTMLAnchorElement>(
-          "[data-search-result-link]",
-        ),
-      );
+
+      const links = getResultLinks();
       if (links.length === 0) {
         return;
       }
 
-      const active = document.activeElement;
-      const currentIndex =
-        active instanceof HTMLAnchorElement ? links.indexOf(active) : -1;
-
+      event.preventDefault();
       if (event.key === "ArrowDown") {
-        event.preventDefault();
-        const nextIndex =
-          currentIndex < 0 ? 0 : Math.min(currentIndex + 1, links.length - 1);
-        links[nextIndex]?.focus();
-      } else if (event.key === "ArrowUp") {
-        event.preventDefault();
-        if (currentIndex <= 0) {
-          input.focus();
-        } else {
-          links[currentIndex - 1]?.focus();
-        }
+        const nextIndex = activeIndex < 0 ? 0 : activeIndex + 1;
+        setActiveIndex(nextIndex, true);
+      } else {
+        const nextIndex = activeIndex <= 0 ? links.length - 1 : activeIndex - 1;
+        setActiveIndex(nextIndex, true);
       }
     },
     { signal },
@@ -460,6 +549,24 @@ export function initSearchModal(): void {
         } else {
           openModal();
         }
+        return;
+      }
+
+      if (
+        !dialog.open &&
+        !event.repeat &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        event.key === "/" &&
+        !isEditableElement(event.target)
+      ) {
+        const anyOpenDialog = document.querySelector("dialog[open]");
+        if (anyOpenDialog) {
+          return;
+        }
+        event.preventDefault();
+        openModal();
       }
     },
     { signal },

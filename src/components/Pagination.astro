@@ -4,15 +4,25 @@ interface Props {
   lastPage: number;
   prevUrl?: string;
   nextUrl?: string;
-  basePath: string;
+  basePath?: string;
 }
 
-const { currentPage, lastPage, prevUrl, nextUrl, basePath } = Astro.props;
+const {
+  currentPage,
+  lastPage,
+  prevUrl,
+  nextUrl,
+  basePath = '',
+} = Astro.props;
 
 const pageNumbers = Array.from({ length: lastPage }, (_, index) => index + 1);
+const normalizedBase = basePath.replace(/\/+$/, '');
 
 function getPageHref(pageNumber: number): string {
-  return pageNumber === 1 ? basePath : `${basePath}/${pageNumber}`;
+  if (pageNumber === 1) {
+    return normalizedBase || '/';
+  }
+  return `${normalizedBase}/${pageNumber}`;
 }
 ---
 
@@ -20,30 +30,30 @@ function getPageHref(pageNumber: number): string {
   lastPage > 1 && (
     <nav
       aria-label="文章分页"
-      class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-sm"
+      class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs"
     >
       <div>
         {prevUrl ? (
           <a
             href={prevUrl}
             rel="prev"
-            class="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/50 px-3 py-1.5 text-ink transition-colors hover:border-accent/50 hover:text-accent"
+            class="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
           >
-            <span>←</span>
+            <span aria-hidden="true">←</span>
             <span>上一页</span>
           </a>
         ) : (
           <span
             aria-disabled="true"
-            class="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-3 py-1.5 text-ink-muted/50"
+            class="inline-flex items-center gap-1.5 text-ink-faint/50"
           >
-            <span>←</span>
+            <span aria-hidden="true">←</span>
             <span>上一页</span>
           </span>
         )}
       </div>
 
-      <ol class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+      <ol class="flex flex-wrap items-center gap-3 font-mono tabular-nums">
         {pageNumbers.map((pageNumber) => {
           const isCurrent = pageNumber === currentPage;
           return (
@@ -52,10 +62,10 @@ function getPageHref(pageNumber: number): string {
                 href={getPageHref(pageNumber)}
                 aria-current={isCurrent ? 'page' : undefined}
                 class:list={[
-                  'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2.5 transition-colors',
+                  'px-1 py-0.5 transition-colors',
                   isCurrent
-                    ? 'bg-accent font-medium text-paper'
-                    : 'border border-border bg-surface/40 text-ink-muted hover:border-accent/50 hover:text-accent',
+                    ? 'font-semibold text-ink underline decoration-accent underline-offset-4'
+                    : 'text-ink-muted hover:text-ink',
                 ]}
               >
                 {pageNumber}
@@ -70,18 +80,18 @@ function getPageHref(pageNumber: number): string {
           <a
             href={nextUrl}
             rel="next"
-            class="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface/50 px-3 py-1.5 text-ink transition-colors hover:border-accent/50 hover:text-accent"
+            class="inline-flex items-center gap-1.5 text-ink-muted transition-colors hover:text-ink"
           >
             <span>下一页</span>
-            <span>→</span>
+            <span aria-hidden="true">→</span>
           </a>
         ) : (
           <span
             aria-disabled="true"
-            class="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-3 py-1.5 text-ink-muted/50"
+            class="inline-flex items-center gap-1.5 text-ink-faint/50"
           >
             <span>下一页</span>
-            <span>→</span>
+            <span aria-hidden="true">→</span>
           </span>
         )}
       </div>

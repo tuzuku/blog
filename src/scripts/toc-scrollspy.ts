@@ -1,6 +1,92 @@
+import { copyTextToClipboard } from "./clipboard";
+
 let activeTocController: AbortController | null = null;
 
-const ACTIVATION_OFFSET_PX = 130;
+const ACTIVATION_OFFSET_PX = 160;
+const ANCHOR_COPIED_RESET_MS = 1800;
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function attachHeadingAnchors(
+  headings: readonly { slug: string; element: HTMLElement }[],
+  signal: AbortSignal,
+): void {
+  const timers = new Map<HTMLButtonElement, number>();
+
+  signal.addEventListener("abort", () => {
+    for (const timerId of timers.values()) {
+      window.clearTimeout(timerId);
+    }
+    timers.clear();
+  });
+
+  for (const { slug, element } of headings) {
+    if (element.querySelector("[data-heading-anchor]")) {
+      continue;
+    }
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "heading-anchor-btn";
+    button.dataset.headingAnchor = slug;
+    button.dataset.pagefindIgnore = "";
+    button.setAttribute(
+      "aria-label",
+      `复制章节链接：${element.textContent?.trim() ?? slug}`,
+    );
+    button.setAttribute("title", "复制本节链接");
+    button.textContent = "#";
+
+    button.addEventListener(
+      "click",
+      async (event) => {
+        event.preventDefault();
+        const url = new URL(window.location.href);
+        url.hash = slug;
+        try {
+          window.history.replaceState(
+            window.history.state,
+            "",
+            `${url.pathname}${url.search}${url.hash}`,
+          );
+        } catch {
+          // Ignore history errors in restricted contexts
+        }
+
+        const copied = await copyTextToClipboard(url.href);
+        if (!copied || signal.aborted) {
+          return;
+        }
+
+        const existingTimer = timers.get(button);
+        if (existingTimer !== undefined) {
+          window.clearTimeout(existingTimer);
+        }
+
+        button.dataset.copied = "true";
+        button.textContent = "✓";
+        button.setAttribute("title", "已复制链接");
+
+        const resetTimer = window.setTimeout(() => {
+          if (signal.aborted) {
+            return;
+          }
+          delete button.dataset.copied;
+          button.textContent = "#";
+          button.setAttribute("title", "复制本节链接");
+          timers.delete(button);
+        }, ANCHOR_COPIED_RESET_MS);
+
+        timers.set(button, resetTimer);
+      },
+      { signal },
+    );
+
+    element.appendChild(button);
+  }
+}
 
 export function cleanupTocScrollSpy(): void {
   activeTocController?.abort();
@@ -49,7 +135,32 @@ export function initTocScrollSpy(): void {
     return;
   }
 
+  attachHeadingAnchors(headings, signal);
+
+  const desktopTocScroll =
+    document.querySelector<HTMLElement>("[data-toc-scroll]");
   let currentActiveSlug: string | null = null;
+
+  const keepDesktopLinkVisible = (slug: string) => {
+    if (!desktopTocScroll) {
+      return;
+    }
+    const activeLink = desktopTocScroll.querySelector<HTMLElement>(
+      `[data-toc-link="${CSS.escape(slug)}"]`,
+    );
+    if (!activeLink) {
+      return;
+    }
+    const containerRect = desktopTocScroll.getBoundingClientRect();
+    const linkRect = activeLink.getBoundingClientRect();
+    const padding = 24;
+    if (linkRect.top < containerRect.top + padding) {
+      desktopTocScroll.scrollTop -= containerRect.top + padding - linkRect.top;
+    } else if (linkRect.bottom > containerRect.bottom - padding) {
+      desktopTocScroll.scrollTop +=
+        linkRect.bottom - (containerRect.bottom - padding);
+    }
+  };
 
   const setActiveSlug = (nextSlug: string) => {
     if (currentActiveSlug === nextSlug) {
@@ -68,6 +179,7 @@ export function initTocScrollSpy(): void {
         }
       }
     }
+    keepDesktopLinkVisible(nextSlug);
   };
 
   const computeActiveHeading = (): string => {
@@ -128,20 +240,40 @@ export function initTocScrollSpy(): void {
   });
   window.addEventListener("hashchange", scheduleUpdate, { signal });
 
-  // Collapse mobile TOC drawer after selecting a heading link
   const mobileDetails = document.querySelector<HTMLDetailsElement>(
     "details[data-toc-mobile]",
   );
-  if (mobileDetails) {
-    mobileDetails.addEventListener(
+
+  for (const link of tocLinks) {
+    link.addEventListener(
       "click",
       (event) => {
-        const target = event.target;
-        if (
-          target instanceof HTMLElement &&
-          target.closest("a[data-toc-link]")
-        ) {
+        const slug = link.dataset.tocLink;
+        const target = slug ? document.getElementById(slug) : null;
+        if (!slug || !target) {
+          return;
+        }
+        event.preventDefault();
+        if (mobileDetails?.contains(link)) {
           mobileDetails.open = false;
+        }
+        const top = Math.max(
+          0,
+          target.getBoundingClientRect().top + window.scrollY - 88,
+        );
+        window.scrollTo({
+          top,
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
+        setActiveSlug(slug);
+        try {
+          window.history.replaceState(
+            window.history.state,
+            "",
+            `${window.location.pathname}${window.location.search}#${encodeURIComponent(slug)}`,
+          );
+        } catch {
+          // Ignore history errors
         }
       },
       { signal },
