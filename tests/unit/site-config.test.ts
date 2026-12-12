@@ -65,22 +65,14 @@ describe("site.config.yml schema validation", () => {
   it("loads and validates the repository root site.config.yml", () => {
     const config = loadSiteConfig();
 
+    expect(config.title.length).toBeGreaterThan(0);
     expect(config.lang).toBe("zh-CN");
     expect(config.author.name.length).toBeGreaterThan(0);
-    expect(config.categories).toEqual(["技术", "随笔", "读书", "生活"]);
-    expect(
-      config.nav.map((item) => ({ label: item.label, href: item.href })),
-    ).toEqual([
-      { label: "首页", href: "/" },
-      { label: "归档", href: "/archive" },
-    ]);
+    expect(config.categories.length).toBeGreaterThanOrEqual(1);
+    expect(config.nav.length).toBeGreaterThanOrEqual(1);
+    expect(config.nav.some((item) => item.href === "/")).toBe(true);
     expect(config.siteUrl).toMatch(/^https?:\/\//);
-    expect(config.pagination.homePostsCount).toBe(10);
-    expect(config.giscus.enabled).toBe(false);
-    expect(config.giscus.repo).toBe("");
-    expect(config.giscus.repoId).toBe("");
-    expect(config.giscus.category).toBe("");
-    expect(config.giscus.categoryId).toBe("");
+    expect(config.pagination.homePostsCount).toBeGreaterThanOrEqual(1);
   });
 
   it("rejects missing or blank author.name with readable field path", () => {

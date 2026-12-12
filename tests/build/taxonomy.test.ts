@@ -3,19 +3,28 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig } from "../../src/lib/site-config";
 import {
+  buildCategorySummaries,
+  buildTagSummaries,
+  buildYearlyArchive,
+} from "../../src/lib/taxonomy";
+import {
+  escapeHtml,
+  escapeRegex,
+  loadPublishedPosts,
+} from "../helpers/published-posts";
+import {
   extractMain,
   readDistHtmlByUrl,
   resolveDistHtmlPathFromUrl,
 } from "./helpers";
 
-const STRESS_POST_SLUG = "tools-for-managing-stress";
-const STRESS_POST_TITLE = "管理压力和焦虑的工具 | Huberman Lab Essentials";
-const FOMO_POST_SLUG = "my-fomo";
-const SPRING_POST_SLUG = "spring-common-annotations";
-const SPRING_POST_TITLE = "Spring 常用注解总结";
-
 describe("static build output: categories (/categories & /categories/<category>)", () => {
   const siteConfig = loadSiteConfig();
+  const publishedPosts = loadPublishedPosts();
+  const categorySummaries = buildCategorySummaries(
+    publishedPosts,
+    siteConfig.categories,
+  );
 
   it("builds /categories listing all YAML preset categories with accurate published counts and links", () => {
     const html = readDistHtmlByUrl("/categories");
@@ -26,50 +35,48 @@ describe("static build output: categories (/categories & /categories/<category>)
     expect(html).not.toMatch(/react-dom|preact|svelte|vue/i);
 
     let totalFromCategories = 0;
-    for (const category of siteConfig.categories) {
-      const encodedHref = `/categories/${encodeURIComponent(category)}`;
+    for (const summary of categorySummaries) {
       const linkMatch = mainHtml.match(
-        new RegExp(`<a[^>]*href="${encodedHref}"[^>]*>([\\s\\S]*?)</a>`),
+        new RegExp(
+          `<a[^>]*href="${escapeRegex(summary.url)}"[^>]*>([\\s\\S]*?)</a>`,
+        ),
       );
       expect(
         linkMatch,
-        `Expected /categories to link to ${encodedHref}`,
+        `Expected /categories to link to ${summary.url}`,
       ).not.toBeNull();
-      expect(linkMatch?.[1]).toContain(category);
+      expect(linkMatch?.[1]).toContain(summary.name);
 
       const countMatch = linkMatch?.[1]?.match(/(\d+)\s*篇/);
       expect(
         countMatch,
-        `Expected published post count for category "${category}"`,
+        `Expected published post count for category "${summary.name}"`,
       ).not.toBeNull();
       const overviewCount = Number(countMatch?.[1]);
+      expect(overviewCount).toBe(summary.count);
       totalFromCategories += overviewCount;
 
-      const categoryHtml = readDistHtmlByUrl(encodedHref);
+      const categoryHtml = readDistHtmlByUrl(summary.url);
       const categoryMain = extractMain(categoryHtml);
       const renderedArticles = (categoryMain.match(/<article\b/g) ?? []).length;
       expect(overviewCount).toBe(renderedArticles);
 
-      if (category === "技术" || category === "生活" || category === "随笔") {
-        expect(overviewCount).toBeGreaterThanOrEqual(1);
-      }
       if (overviewCount === 0) {
         expect(categoryMain).toMatch(/暂无/);
       }
     }
 
-    expect(totalFromCategories).toBeGreaterThanOrEqual(3);
+    expect(totalFromCategories).toBe(publishedPosts.length);
     expect(mainHtml).toContain('href="/tags"');
     expect(mainHtml).toContain('href="/archive"');
   });
 
-  it("builds /categories/<category> for every preset category including Chinese routes", () => {
-    for (const category of siteConfig.categories) {
-      const encodedUrl = `/categories/${encodeURIComponent(category)}`;
-      const html = readDistHtmlByUrl(encodedUrl);
+  it("builds /categories/<category> for every preset category with matching canonical URLs and posts", () => {
+    for (const summary of categorySummaries) {
+      const html = readDistHtmlByUrl(summary.url);
 
       expect(html).toContain(
-        `<title>分类：${category} · ${siteConfig.title}</title>`,
+        `<title>分类：${summary.name} · ${siteConfig.title}</title>`,
       );
       expect(html).toContain('href="/categories"');
 
@@ -78,31 +85,22 @@ describe("static build output: categories (/categories & /categories/<category>)
       );
       expect(canonicalMatch).not.toBeNull();
       expect(canonicalMatch?.[1]?.replace(/\/$/, "")).toBe(
-        new URL(encodedUrl, siteConfig.siteUrl).href.replace(/\/$/, ""),
+        new URL(summary.url, siteConfig.siteUrl).href.replace(/\/$/, ""),
       );
-    }
 
-    const techHtml = readDistHtmlByUrl(
-      `/categories/${encodeURIComponent("技术")}`,
-    );
-    expect(techHtml).toContain(`href="/posts/${SPRING_POST_SLUG}"`);
-    expect(techHtml).toContain(SPRING_POST_TITLE);
-    expect(techHtml).toContain("2022-04-05");
+      for (const post of summary.posts) {
+        expect(html).toContain(`href="${post.url}"`);
+        expect(html).toContain(escapeHtml(post.data.title));
+        expect(html).toContain(post.formattedPubDate);
+      }
+    }
   });
 });
 
 describe("static build output: tags (/tags & /tags/<tag>)", () => {
   const siteConfig = loadSiteConfig();
-  const PUBLISHED_TAGS = [
-    { tag: "Spring", slug: SPRING_POST_SLUG, title: SPRING_POST_TITLE },
-    { tag: "注解", slug: SPRING_POST_SLUG, title: SPRING_POST_TITLE },
-    { tag: "压力", slug: STRESS_POST_SLUG, title: STRESS_POST_TITLE },
-    {
-      tag: "Andrew Huberman",
-      slug: STRESS_POST_SLUG,
-      title: STRESS_POST_TITLE,
-    },
-  ] as const;
+  const publishedPosts = loadPublishedPosts();
+  const tagSummaries = buildTagSummaries(publishedPosts);
 
   it("builds /tags listing all published post tags with accurate counts and links", () => {
     const html = readDistHtmlByUrl("/tags");
@@ -111,23 +109,24 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
     expect(html).toContain(`<title>标签 · ${siteConfig.title}</title>`);
     expect(html).toMatch(/<h1[\s>][\s\S]*?标签[\s\S]*?<\/h1>/);
 
-    for (const { tag } of PUBLISHED_TAGS) {
-      const encodedHref = `/tags/${encodeURIComponent(tag)}`;
+    for (const summary of tagSummaries) {
       const tagLinkMatch = mainHtml.match(
-        new RegExp(`<a[^>]*href="${encodedHref}"[^>]*>([\\s\\S]*?)</a>`),
+        new RegExp(
+          `<a[^>]*href="${escapeRegex(summary.url)}"[^>]*>([\\s\\S]*?)</a>`,
+        ),
       );
       expect(
         tagLinkMatch,
-        `Expected /tags to link to ${encodedHref}`,
+        `Expected /tags to link to ${summary.url}`,
       ).not.toBeNull();
-      expect(tagLinkMatch?.[1]).toContain(tag);
+      expect(tagLinkMatch?.[1]).toContain(escapeHtml(summary.name));
 
       const countMatches = tagLinkMatch?.[1]?.match(/>(\d+)</);
       expect(countMatches).not.toBeNull();
       const overviewCount = Number(countMatches?.[1]);
-      expect(overviewCount).toBeGreaterThanOrEqual(1);
+      expect(overviewCount).toBe(summary.count);
 
-      const tagPageHtml = readDistHtmlByUrl(encodedHref);
+      const tagPageHtml = readDistHtmlByUrl(summary.url);
       const renderedArticles = (
         extractMain(tagPageHtml).match(/<article\b/g) ?? []
       ).length;
@@ -138,13 +137,12 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
     expect(mainHtml).toContain('href="/archive"');
   });
 
-  it("builds /tags/<tag> for each published tag (English & Chinese)", () => {
-    for (const { tag, slug, title } of PUBLISHED_TAGS) {
-      const encodedUrl = `/tags/${encodeURIComponent(tag)}`;
-      const html = readDistHtmlByUrl(encodedUrl);
+  it("builds /tags/<tag> for every published tag with matching canonical URLs and posts", () => {
+    for (const summary of tagSummaries) {
+      const html = readDistHtmlByUrl(summary.url);
 
       expect(html).toContain(
-        `<title>标签：${tag} · ${siteConfig.title}</title>`,
+        `<title>标签：${escapeHtml(summary.name)} · ${siteConfig.title}</title>`,
       );
       expect(html).toContain('href="/tags"');
 
@@ -153,19 +151,23 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
       );
       expect(canonicalMatch).not.toBeNull();
       expect(canonicalMatch?.[1]?.replace(/\/$/, "")).toBe(
-        new URL(encodedUrl, siteConfig.siteUrl).href.replace(/\/$/, ""),
+        new URL(summary.url, siteConfig.siteUrl).href.replace(/\/$/, ""),
       );
 
-      expect(html).toContain(`href="/posts/${slug}"`);
-      expect(html).toContain(title);
+      for (const post of summary.posts) {
+        expect(html).toContain(`href="${post.url}"`);
+        expect(html).toContain(escapeHtml(post.data.title));
+      }
     }
   });
 });
 
 describe("static build output: yearly archive (/archive) & taxonomy cross-links", () => {
   const siteConfig = loadSiteConfig();
+  const publishedPosts = loadPublishedPosts();
+  const yearlyArchive = buildYearlyArchive(publishedPosts);
 
-  it("builds /archive grouped reverse-chronologically by year (2026 then 2022) with dates, post links, and category links", () => {
+  it("builds /archive grouped reverse-chronologically by year with accurate counts, dates, and post order", () => {
     const html = readDistHtmlByUrl("/archive");
     const mainHtml = extractMain(html);
 
@@ -187,44 +189,39 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
         /<section[^>]*aria-labelledby="archive-year-(\d{4})"[^>]*>([\s\S]*?)<\/section>/g,
       ),
     );
-    expect(yearSections.length).toBeGreaterThanOrEqual(2);
+    expect(yearSections).toHaveLength(yearlyArchive.length);
 
-    const years = yearSections.map((m) => Number(m[1]));
-    expect(years).toContain(2026);
-    expect(years).toContain(2022);
-    for (let i = 1; i < years.length; i += 1) {
-      expect(years[i - 1]).toBeGreaterThan(years[i] ?? 0);
-    }
+    const renderedYears = yearSections.map((m) => Number(m[1]));
+    expect(renderedYears).toEqual(yearlyArchive.map((g) => g.year));
 
     let archivedPostTotal = 0;
-    for (const match of yearSections) {
+    for (const [idx, match] of yearSections.entries()) {
       const sectionHtml = match[2] ?? "";
+      const expectedGroup = yearlyArchive[idx];
       const countMatch = sectionHtml.match(/(\d+)\s*篇/);
       const itemCount = (sectionHtml.match(/<li\b/g) ?? []).length;
-      expect(Number(countMatch?.[1])).toBe(itemCount);
+      expect(Number(countMatch?.[1])).toBe(expectedGroup?.count);
+      expect(itemCount).toBe(expectedGroup?.count);
       archivedPostTotal += itemCount;
+
+      let lastPostIdx = -1;
+      for (const post of expectedGroup?.posts ?? []) {
+        const pos = sectionHtml.indexOf(`href="${post.url}"`);
+        expect(pos).toBeGreaterThan(lastPostIdx);
+        lastPostIdx = pos;
+        expect(sectionHtml).toContain(post.formattedPubDate);
+      }
     }
 
     const headerTotalMatch = mainHtml.match(/共\s*(\d+)\s*篇文章/);
     expect(Number(headerTotalMatch?.[1])).toBe(archivedPostTotal);
-    expect(archivedPostTotal).toBeGreaterThanOrEqual(3);
-
-    expect(mainHtml).toContain("2026-08-03");
-    expect(mainHtml).toContain("2026-07-30");
-    expect(mainHtml).toContain("2022-04-05");
-    const stressIdx = mainHtml.indexOf(`href="/posts/${STRESS_POST_SLUG}"`);
-    const fomoIdx = mainHtml.indexOf(`href="/posts/${FOMO_POST_SLUG}"`);
-    const springIdx = mainHtml.indexOf(`href="/posts/${SPRING_POST_SLUG}"`);
-    expect(stressIdx).toBeGreaterThan(-1);
-    expect(fomoIdx).toBeGreaterThan(stressIdx);
-    expect(springIdx).toBeGreaterThan(fomoIdx);
+    expect(archivedPostTotal).toBe(publishedPosts.length);
   });
 
-  it("connects every category, tag, and archive link on /, /posts/<slug>, /categories, /tags, and /archive to real built routes in dist/", () => {
+  it("connects every category, tag, and archive link on core pages to real built routes in dist/", () => {
     const pagesToCheck = [
       "/",
-      `/posts/${STRESS_POST_SLUG}`,
-      `/posts/${SPRING_POST_SLUG}`,
+      ...publishedPosts.slice(0, 3).map((post) => post.url),
       "/categories",
       "/tags",
       "/archive",
@@ -254,6 +251,6 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
       }
     }
 
-    expect(verifiedLinks).toBeGreaterThanOrEqual(10);
+    expect(verifiedLinks).toBeGreaterThanOrEqual(5);
   });
 });

@@ -81,7 +81,7 @@ describe("post frontmatter schema validation", () => {
         { ...VALID_FRONTMATTER, category: "tech" },
         siteConfig.categories,
       ),
-    ).toThrow(/技术/);
+    ).toThrow(siteConfig.categories[0] ?? "");
   });
 
   it("rejects missing or blank required fields with readable field paths", () => {

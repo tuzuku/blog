@@ -1,13 +1,28 @@
 import { expect, test } from "@playwright/test";
+import { loadPublishedPosts } from "../helpers/published-posts";
 
-const SPRING_URL = "/posts/spring-common-annotations";
-const STRESS_URL = "/posts/tools-for-managing-stress";
+const publishedPosts = loadPublishedPosts();
+const codePost = publishedPosts.find((post) => post.hasFencedCode);
+const nonMermaidPosts = publishedPosts.filter((post) => !post.hasMermaid);
+const mobileCheckUrls = Array.from(
+  new Set(
+    [
+      ...publishedPosts.filter((post) => post.hasTable || post.hasFencedCode),
+      ...publishedPosts,
+    ]
+      .slice(0, 3)
+      .map((post) => post.url),
+  ),
+);
 
 test.describe("Rich Markdown technical writing enhancements", () => {
   test("displays Shiki dual-theme code blocks with language badges, theme switching, and copy feedback", async ({
     browser,
     baseURL,
   }) => {
+    test.skip(!codePost, "No published post with fenced code blocks available");
+    if (!codePost) return;
+
     const context = await browser.newContext({
       baseURL,
       colorScheme: "light",
@@ -15,34 +30,26 @@ test.describe("Rich Markdown technical writing enhancements", () => {
     });
     const page = await context.newPage();
 
-    await page.goto(SPRING_URL);
+    await page.goto(codePost.url);
 
-    const javaBlock = page
-      .locator('[data-code-block][data-language="java"]')
-      .first();
-    await expect(javaBlock).toBeVisible();
-    await expect(javaBlock.locator("[data-code-lang]")).toHaveText("Java");
+    const firstCodeBlock = page.locator("[data-code-block]").first();
+    await expect(firstCodeBlock).toBeVisible();
+    await expect(firstCodeBlock.locator("[data-code-lang]")).not.toBeEmpty();
 
-    const yamlBlock = page
-      .locator('[data-code-block][data-language="yaml"]')
-      .first();
-    await expect(yamlBlock).toBeVisible();
-    await expect(yamlBlock.locator("[data-code-lang]")).toHaveText("YAML");
-
-    const javaPre = javaBlock.locator("pre.astro-code");
-    const lightBg = await javaPre.evaluate(
+    const codePre = firstCodeBlock.locator("pre.astro-code");
+    const lightBg = await codePre.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
     );
 
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
-    const darkBg = await javaPre.evaluate(
+    const darkBg = await codePre.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
     );
     expect(darkBg).not.toBe(lightBg);
 
-    const copyButton = javaBlock.locator("[data-code-copy]");
+    const copyButton = firstCodeBlock.locator("[data-code-copy]");
     await expect(copyButton).toContainText("复制");
     await copyButton.click();
 
@@ -53,11 +60,11 @@ test.describe("Rich Markdown technical writing enhancements", () => {
     await context.close();
   });
 
-  test("keeps mobile viewport overflow-free on articles containing tables and code blocks", async ({
+  test("keeps mobile viewport overflow-free on published articles", async ({
     browser,
     baseURL,
   }) => {
-    for (const urlPath of [STRESS_URL, SPRING_URL]) {
+    for (const urlPath of mobileCheckUrls) {
       const context = await browser.newContext({
         baseURL,
         viewport: { width: 375, height: 812 },
@@ -78,7 +85,12 @@ test.describe("Rich Markdown technical writing enhancements", () => {
     browser,
     baseURL,
   }) => {
-    for (const urlPath of ["/archive", STRESS_URL, SPRING_URL]) {
+    const routesToCheck = [
+      "/archive",
+      ...nonMermaidPosts.slice(0, 2).map((post) => post.url),
+    ];
+
+    for (const urlPath of routesToCheck) {
       const context = await browser.newContext({ baseURL });
       const page = await context.newPage();
 

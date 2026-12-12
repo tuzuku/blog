@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { loadPublishedPosts } from "../helpers/published-posts";
 import { DIST_DIR as distDir, readDistHtml } from "./helpers";
 
 const pagefindDir = path.join(distDir, "pagefind");
@@ -24,13 +25,6 @@ interface PagefindFragment {
   word_count: number;
   meta: Record<string, string>;
 }
-
-const STRESS_POST_URL = "/posts/tools-for-managing-stress/";
-const STRESS_POST_TITLE = "管理压力和焦虑的工具 | Huberman Lab Essentials";
-const FOMO_POST_URL = "/posts/my-fomo/";
-const FOMO_POST_TITLE = "我的FOMO";
-const SPRING_POST_URL = "/posts/spring-common-annotations/";
-const SPRING_POST_TITLE = "Spring 常用注解总结";
 
 function readIndexedFragments(): PagefindFragment[] {
   const fragmentDir = path.join(pagefindDir, "fragment");
@@ -57,6 +51,8 @@ function normalizeSegmentedText(text: string): string {
 }
 
 describe("static build output: Pagefind Chinese search index", () => {
+  const publishedPosts = loadPublishedPosts();
+
   it("generates dist/pagefind/pagefind.js and zh-cn entry manifest after pnpm build", () => {
     const pagefindJsPath = path.join(pagefindDir, "pagefind.js");
     const entryJsonPath = path.join(pagefindDir, "pagefind-entry.json");
@@ -78,7 +74,7 @@ describe("static build output: Pagefind Chinese search index", () => {
     expect(manifest.languages["zh-cn"]).toBeDefined();
 
     const zhEntry = manifest.languages["zh-cn"];
-    expect(zhEntry?.page_count).toBeGreaterThanOrEqual(3);
+    expect(zhEntry?.page_count).toBe(publishedPosts.length);
     expect(zhEntry?.hash).toMatch(/^zh-cn_/);
 
     const metaPath = path.join(
@@ -98,11 +94,11 @@ describe("static build output: Pagefind Chinese search index", () => {
     ).toBe(true);
   });
 
-  it("indexes only published post detail pages, excluding shell pages and chrome noise", () => {
+  it("indexes every published post detail page and excludes shell pages and chrome noise", () => {
     const fragments = readIndexedFragments();
     const indexedUrls = fragments.map((fragment) => fragment.url);
 
-    expect(indexedUrls.length).toBeGreaterThanOrEqual(3);
+    expect(indexedUrls).toHaveLength(publishedPosts.length);
     for (const url of indexedUrls) {
       expect(url).toMatch(/^\/posts\/[^/]+\/$/);
     }
@@ -115,67 +111,61 @@ describe("static build output: Pagefind Chinese search index", () => {
     expect(indexedUrls).not.toContain("/categories/");
     expect(indexedUrls).not.toContain("/tags/");
 
-    const stressPost = fragments.find((f) => f.url === STRESS_POST_URL);
-    expect(stressPost).toBeDefined();
-    expect(stressPost?.meta.type).toBe("文章");
-    expect(stressPost?.meta.title).toBe(STRESS_POST_TITLE);
+    for (const post of publishedPosts) {
+      const expectedUrl = `${post.url}/`;
+      const fragment = fragments.find((item) => item.url === expectedUrl);
+      expect(
+        fragment,
+        `Expected Pagefind fragment for ${expectedUrl}`,
+      ).toBeDefined();
+      expect(fragment?.meta.type).toBe("文章");
+      expect(fragment?.meta.title).toBe(post.data.title);
 
-    const stressText = normalizeSegmentedText(stressPost?.content ?? "");
-    expect(stressText).toContain("生理性叹气");
-    expect(stressText).toContain("副交感神经");
-    expect(stressText).not.toContain("跳至正文");
-    expect(stressText).not.toMatch(/\d+\s*节/);
-    expect(stressText.split("什么是压力")).toHaveLength(2);
-
-    const fomoPost = fragments.find((f) => f.url === FOMO_POST_URL);
-    expect(fomoPost).toBeDefined();
-    expect(fomoPost?.meta.type).toBe("文章");
-    expect(fomoPost?.meta.title).toBe(FOMO_POST_TITLE);
-    expect(normalizeSegmentedText(fomoPost?.content ?? "")).toContain("FOMO");
-
-    const springPost = fragments.find((f) => f.url === SPRING_POST_URL);
-    expect(springPost).toBeDefined();
-    expect(springPost?.meta.type).toBe("文章");
-    expect(springPost?.meta.title).toBe(SPRING_POST_TITLE);
-    const springText = normalizeSegmentedText(springPost?.content ?? "");
-    expect(springText).toContain("Spring");
-    expect(springText).toContain("Component");
-    expect(springText).not.toContain("跳至正文");
+      const text = normalizeSegmentedText(fragment?.content ?? "");
+      expect(text.length).toBeGreaterThan(0);
+      expect(text).not.toContain("跳至正文");
+      expect(text).not.toContain("站内全文搜索");
+      expect(text).not.toContain("输入关键词搜索");
+    }
   });
 
   it("marks data-pagefind-body only on post detail pages, with data-pagefind-ignore on chrome regions", () => {
     const homeHtml = readDistHtml("index.html");
     const archiveHtml = readDistHtml("archive/index.html");
-    const stressHtml = readDistHtml(
-      `posts/tools-for-managing-stress/index.html`,
-    );
-    const springHtml = readDistHtml(
-      `posts/spring-common-annotations/index.html`,
-    );
 
     expect(homeHtml).not.toContain("data-pagefind-body");
     expect(archiveHtml).not.toContain("data-pagefind-body");
 
-    expect(stressHtml).toContain("data-pagefind-body");
-    expect(stressHtml).toMatch(/data-pagefind-meta="[^"]*type:文章/);
-    expect(stressHtml).toMatch(/<header\b[^>]*data-pagefind-ignore/);
-    expect(stressHtml).toMatch(/<footer\b[^>]*data-pagefind-ignore/);
-    expect(stressHtml).toMatch(
-      /<details\b[^>]*data-toc-mobile[^>]*data-pagefind-ignore|<details\b[^>]*data-pagefind-ignore[^>]*data-toc-mobile/,
-    );
+    for (const post of publishedPosts) {
+      const postHtml = readDistHtml(post.distHtmlPath);
+      expect(postHtml).toContain("data-pagefind-body");
+      expect(postHtml).toMatch(/data-pagefind-meta="[^"]*type:文章/);
+      expect(postHtml).toMatch(/<header\b[^>]*data-pagefind-ignore/);
+      expect(postHtml).toMatch(/<footer\b[^>]*data-pagefind-ignore/);
 
-    expect(springHtml).toContain("data-pagefind-body");
-    expect(springHtml).toMatch(
-      /<div\b[^>]*class="code-block-header"[^>]*data-pagefind-ignore/,
-    );
+      if (postHtml.includes("data-toc-mobile")) {
+        expect(postHtml).toMatch(
+          /<details\b[^>]*data-toc-mobile[^>]*data-pagefind-ignore|<details\b[^>]*data-pagefind-ignore[^>]*data-toc-mobile/,
+        );
+      }
+
+      if (post.hasFencedCode) {
+        expect(postHtml).toMatch(
+          /<div\b[^>]*class="code-block-header"[^>]*data-pagefind-ignore/,
+        );
+      }
+    }
   });
 
   it("renders accessible search trigger in header and native <dialog> modal excluded from Pagefind index", () => {
-    for (const routeHtmlPath of [
+    const firstPost = publishedPosts[0];
+    const routesToCheck = [
       "index.html",
-      "posts/tools-for-managing-stress/index.html",
       "archive/index.html",
-    ]) {
+      ...(firstPost ? [firstPost.distHtmlPath] : []),
+    ];
+
+    for (const routeHtmlPath of routesToCheck) {
       const html = readDistHtml(routeHtmlPath);
 
       expect(html).toMatch(
@@ -196,13 +186,6 @@ describe("static build output: Pagefind Chinese search index", () => {
       expect(html).toMatch(/data-search-results/);
 
       expect(html).not.toMatch(/react-dom|preact|svelte|vue/i);
-    }
-
-    const fragments = readIndexedFragments();
-    for (const fragment of fragments) {
-      const text = normalizeSegmentedText(fragment.content);
-      expect(text).not.toContain("站内全文搜索");
-      expect(text).not.toContain("输入关键词搜索");
     }
 
     const homeHtml = readDistHtml("index.html");

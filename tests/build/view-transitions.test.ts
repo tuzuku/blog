@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { loadPublishedPosts } from "../helpers/published-posts";
 import { readDistHtml } from "./helpers";
 
-const CORE_ROUTES = [
-  "index.html",
-  "posts/tools-for-managing-stress/index.html",
-  "posts/my-fomo/index.html",
-  "posts/spring-common-annotations/index.html",
-  "categories/index.html",
-  "tags/index.html",
-  "archive/index.html",
-] as const;
-
 describe("static build output: Astro View Transitions (ClientRouter)", () => {
+  const publishedPosts = loadPublishedPosts();
+  const coreRoutes = [
+    "index.html",
+    "categories/index.html",
+    "tags/index.html",
+    "archive/index.html",
+    ...publishedPosts.map((post) => post.distHtmlPath),
+  ];
+
   it("emits ClientRouter view-transitions metadata in <head> across all core routes", () => {
-    for (const routeFile of CORE_ROUTES) {
+    for (const routeFile of coreRoutes) {
       const html = readDistHtml(routeFile);
       const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
       expect(headMatch, `Expected <head> in ${routeFile}`).not.toBeNull();

@@ -1,13 +1,53 @@
 import { expect, test } from "@playwright/test";
+import { loadSiteConfig } from "../../src/lib/site-config";
+import {
+  escapeRegex,
+  loadPublishedPosts,
+  pickSearchQueryForPost,
+  readBuiltPostTocAnchors,
+} from "../helpers/published-posts";
 
 const LIGHT_PAPER_RGB = "rgb(252, 251, 249)";
 const DARK_CHARCOAL_RGB = "rgb(17, 17, 16)";
+
+const siteConfig = loadSiteConfig();
+const publishedPosts = loadPublishedPosts();
+const firstPagePosts = publishedPosts.slice(
+  0,
+  siteConfig.pagination.homePostsCount,
+);
+const tocPost =
+  firstPagePosts.find((post) => readBuiltPostTocAnchors(post).length >= 3) ??
+  firstPagePosts.find((post) => readBuiltPostTocAnchors(post).length >= 2) ??
+  firstPagePosts[0];
+const codePost =
+  firstPagePosts.find(
+    (post) => post.hasFencedCode && post.slug !== tocPost?.slug,
+  ) ??
+  firstPagePosts.find((post) => post.hasFencedCode) ??
+  firstPagePosts.find((post) => post.slug !== tocPost?.slug) ??
+  tocPost;
+
+const primarySearchPost = firstPagePosts[0];
+const primarySearchQuery = primarySearchPost
+  ? (pickSearchQueryForPost(primarySearchPost, "cjk") ??
+    pickSearchQueryForPost(primarySearchPost, "any"))
+  : null;
+const secondarySearchPost =
+  firstPagePosts.find((post) => post.slug !== primarySearchPost?.slug) ??
+  primarySearchPost;
+const secondarySearchQuery = secondarySearchPost
+  ? pickSearchQueryForPost(secondarySearchPost, "any")
+  : null;
 
 test.describe("Astro View Transitions (ClientRouter) & client lifecycle convergence", () => {
   test("preserves dark mode with zero light flash and single-click theme toggling across multi-hop soft navigations", async ({
     browser,
     baseURL,
   }) => {
+    test.skip(!tocPost, "No published posts available");
+    if (!tocPost) return;
+
     const context = await browser.newContext({ baseURL, colorScheme: "light" });
     const page = await context.newPage();
 
@@ -125,15 +165,10 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await expect(page).toHaveURL(/\/$/);
     await waitForPageLoadCount(4);
 
-    // Hop 5: / -> /posts/tools-for-managing-stress
-    await page
-      .locator('main a[href="/posts/tools-for-managing-stress"]')
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
-    await expect(page.locator("article h1")).toContainText(
-      "管理压力和焦虑的工具",
-    );
+    // Hop 5: / -> published post detail
+    await page.locator(`main a[href="${tocPost.url}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${escapeRegex(tocPost.url)}/?$`));
+    await expect(page.locator("article h1")).toContainText(tocPost.data.title);
     await waitForPageLoadCount(5);
 
     // Confirm genuine soft navigation throughout and ZERO dark-mode flashes/drops
@@ -169,7 +204,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       "true",
     );
 
-    // Single click after 6 soft hops must flip theme ONCE (no double-binding)
+    // Single click after 5 soft hops must flip theme ONCE (no double-binding)
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
     await expect(page.locator("[data-theme-toggle]")).toHaveAttribute(
@@ -219,6 +254,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     browser,
     baseURL,
   }) => {
+    test.skip(!tocPost, "No published posts available");
+    if (!tocPost) return;
+
     const context = await browser.newContext({
       baseURL,
       viewport: { width: 375, height: 812 },
@@ -278,27 +316,24 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       ),
     ).toBe(true);
 
-    // Soft-navigate from homepage to a post detail page and verify mobile collapsible TOC works
-    await page
-      .locator('main a[href="/posts/tools-for-managing-stress"]')
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
+    // Soft-navigate from homepage to a post detail page and verify mobile collapsible TOC when present
+    await page.locator(`main a[href="${tocPost.url}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${escapeRegex(tocPost.url)}/?$`));
     expect(
       await page.evaluate(
         () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
       ),
     ).toBe(true);
 
-    const mobileToc = page.locator("details[data-toc-mobile]");
-    await expect(mobileToc).toBeVisible();
-    await expect(mobileToc).not.toHaveAttribute("open", "");
-    await mobileToc.locator("summary").click();
-    await expect(mobileToc).toHaveAttribute("open", "");
-    await mobileToc
-      .locator("a[data-toc-link]", { hasText: "压力的三种时间尺度" })
-      .click();
-    await expect(mobileToc).not.toHaveAttribute("open", "");
+    if (readBuiltPostTocAnchors(tocPost).length >= 2) {
+      const mobileToc = page.locator("details[data-toc-mobile]");
+      await expect(mobileToc).toBeVisible();
+      await expect(mobileToc).not.toHaveAttribute("open", "");
+      await mobileToc.locator("summary").click();
+      await expect(mobileToc).toHaveAttribute("open", "");
+      await mobileToc.locator("a[data-toc-link]").nth(1).click();
+      await expect(mobileToc).not.toHaveAttribute("open", "");
+    }
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -310,6 +345,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     browser,
     baseURL,
   }) => {
+    test.skip(!tocPost || !codePost, "No published posts available");
+    if (!tocPost || !codePost) return;
+
     const context = await browser.newContext({
       baseURL,
       colorScheme: "light",
@@ -346,52 +384,45 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await page.locator('header nav[aria-label="主导航"] a[href="/"]').click();
     await expect(page).toHaveURL(/\/$/);
 
-    await page
-      .locator('main a[href="/posts/tools-for-managing-stress"]')
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
-    await expect(page.locator("article h1")).toContainText(
-      "管理压力和焦虑的工具",
-    );
+    await page.locator(`main a[href="${tocPost.url}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${escapeRegex(tocPost.url)}/?$`));
+    await expect(page.locator("article h1")).toContainText(tocPost.data.title);
 
-    expect(mermaidRequests).toEqual([]);
+    if (!tocPost.hasMermaid) {
+      expect(mermaidRequests).toEqual([]);
+    }
     expect(
       await page.evaluate(
         () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
       ),
     ).toBe(true);
 
-    const stressToc = page.locator("[data-toc-desktop]");
-    await expect(stressToc.locator("a[data-toc-link]").first()).toHaveAttribute(
-      "aria-current",
-      "location",
-    );
-    await page.evaluate(() => {
-      const heading = document.getElementById("压力的三种时间尺度");
-      if (heading) {
-        window.scrollTo(
-          0,
-          heading.getBoundingClientRect().top + window.scrollY - 90,
-        );
-      }
-    });
-    await expect(
-      stressToc.locator("a[data-toc-link]", {
-        hasText: "压力的三种时间尺度",
-      }),
-    ).toHaveAttribute("aria-current", "location");
+    if (readBuiltPostTocAnchors(tocPost).length >= 2) {
+      const toc = page.locator("[data-toc-desktop]");
+      const links = toc.locator("a[data-toc-link]");
+      const count = await links.count();
+      await expect(links.first()).toHaveAttribute("aria-current", "location");
+
+      const midLink = links.nth(Math.max(1, Math.floor(count / 2)));
+      const midHref = (await midLink.getAttribute("href")) ?? "";
+      const midId = decodeURIComponent(midHref.replace(/^#/, ""));
+      await page.evaluate((targetId) => {
+        const heading = document.getElementById(targetId);
+        if (heading) {
+          window.scrollTo(
+            0,
+            heading.getBoundingClientRect().top + window.scrollY - 90,
+          );
+        }
+      }, midId);
+      await expect(midLink).toHaveAttribute("aria-current", "location");
+    }
 
     await page.locator('header nav[aria-label="主导航"] a[href="/"]').click();
     await expect(page).toHaveURL(/\/$/);
-    await page
-      .locator('main a[href="/posts/spring-common-annotations"]')
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/posts\/spring-common-annotations\/?$/);
-    await expect(page.locator("article h1")).toContainText(
-      "Spring 常用注解总结",
-    );
+    await page.locator(`main a[href="${codePost.url}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${escapeRegex(codePost.url)}/?$`));
+    await expect(page.locator("article h1")).toContainText(codePost.data.title);
     expect(
       await page.evaluate(
         () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
@@ -401,30 +432,52 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
-    const copyButton = page
-      .locator('[data-code-block][data-language="java"] [data-code-copy]')
-      .first();
-    await copyButton.click();
-    await expect(copyButton).toContainText("已复制");
-    await expect(copyButton).toHaveAttribute("data-copied", "true");
+    if (codePost.hasFencedCode) {
+      const copyButton = page
+        .locator("[data-code-block] [data-code-copy]")
+        .first();
+      await copyButton.click();
+      await expect(copyButton).toContainText("已复制");
+      await expect(copyButton).toHaveAttribute("data-copied", "true");
+    }
 
-    const springToc = page.locator("[data-toc-desktop]");
-    const lastSpringTocLink = springToc.locator("a[data-toc-link]").last();
-    await page.evaluate(() => {
-      window.scrollTo(0, document.documentElement.scrollHeight);
-    });
-    await expect(lastSpringTocLink).toHaveAttribute("aria-current", "location");
+    if (readBuiltPostTocAnchors(codePost).length >= 2) {
+      const secondToc = page.locator("[data-toc-desktop]");
+      const lastLink = secondToc.locator("a[data-toc-link]").last();
+      await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+      });
+      await expect(lastLink).toHaveAttribute("aria-current", "location");
+    }
 
-    expect(mermaidRequests).toEqual([]);
+    if (!tocPost.hasMermaid && !codePost.hasMermaid) {
+      expect(mermaidRequests).toEqual([]);
+    }
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
 
     await context.close();
   });
 
-  test("opens Pagefind search modal via Cmd/Ctrl+K after multi-hop soft navigations, searches Chinese content, and soft-navigates cleanly", async ({
+  test("opens Pagefind search modal via Cmd/Ctrl+K after multi-hop soft navigations, searches content, and soft-navigates cleanly", async ({
     page,
   }) => {
+    test.skip(
+      !primarySearchPost ||
+        !primarySearchQuery ||
+        !secondarySearchPost ||
+        !secondarySearchQuery,
+      "No searchable published posts available",
+    );
+    if (
+      !primarySearchPost ||
+      !primarySearchQuery ||
+      !secondarySearchPost ||
+      !secondarySearchQuery
+    ) {
+      return;
+    }
+
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     const giscusRequests: string[] = [];
@@ -467,10 +520,10 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await expect(dialog).toBeVisible();
     await expect(input).toBeFocused();
 
-    // Search Chinese article keyword and soft-navigate to target post
-    await input.fill("生理性叹气");
+    // Search primary article keyword and soft-navigate to target post
+    await input.fill(primarySearchQuery);
     const postResult = dialog.locator(
-      'a[data-search-result-link][href^="/posts/tools-for-managing-stress"]',
+      `a[data-search-result-link][href^="${primarySearchPost.url}"]`,
     );
     await expect(postResult).toBeVisible();
     await expect(postResult.locator("[data-search-result-type]")).toHaveText(
@@ -478,9 +531,11 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     );
 
     await postResult.click();
-    await expect(page).toHaveURL(/\/posts\/tools-for-managing-stress\/?$/);
+    await expect(page).toHaveURL(
+      new RegExp(`${escapeRegex(primarySearchPost.url)}/?$`),
+    );
     await expect(page.locator("article h1")).toContainText(
-      "管理压力和焦虑的工具",
+      primarySearchPost.data.title,
     );
     await expect(page.locator("[data-search-dialog]")).toBeHidden();
     expect(
@@ -489,9 +544,10 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       ),
     ).toBe(true);
 
-    // Unconfigured Giscus remains completely silent across post-to-post soft nav + theme toggle
-    await expect(page.locator("[data-giscus-section]")).toHaveCount(0);
-    await expect(page.locator("iframe.giscus-frame")).toHaveCount(0);
+    if (!siteConfig.giscus.enabled) {
+      await expect(page.locator("[data-giscus-section]")).toHaveCount(0);
+      await expect(page.locator("iframe.giscus-frame")).toHaveCount(0);
+    }
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
@@ -500,21 +556,23 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await expect(page.locator("[data-search-dialog]")).toBeVisible();
     await expect(page.locator("[data-search-input]")).toBeFocused();
 
-    await page.locator("[data-search-input]").fill("Spring");
-    const springResult = page
+    await page.locator("[data-search-input]").fill(secondarySearchQuery);
+    const secondResult = page
       .locator("[data-search-dialog]")
       .locator(
-        'a[data-search-result-link][href^="/posts/spring-common-annotations"]',
+        `a[data-search-result-link][href^="${secondarySearchPost.url}"]`,
       );
-    await expect(springResult).toBeVisible();
-    await expect(springResult.locator("[data-search-result-type]")).toHaveText(
+    await expect(secondResult).toBeVisible();
+    await expect(secondResult.locator("[data-search-result-type]")).toHaveText(
       "文章",
     );
 
-    await springResult.click();
-    await expect(page).toHaveURL(/\/posts\/spring-common-annotations\/?$/);
+    await secondResult.click();
+    await expect(page).toHaveURL(
+      new RegExp(`${escapeRegex(secondarySearchPost.url)}/?$`),
+    );
     await expect(page.locator("article h1")).toContainText(
-      "Spring 常用注解总结",
+      secondarySearchPost.data.title,
     );
     await expect(page.locator("[data-search-dialog]")).toBeHidden();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
@@ -524,7 +582,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       ),
     ).toBe(true);
 
-    expect(giscusRequests).toEqual([]);
+    if (!siteConfig.giscus.enabled) {
+      expect(giscusRequests).toEqual([]);
+    }
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
