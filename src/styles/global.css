@@ -225,6 +225,14 @@ header[data-site-header][data-scrolled="true"] {
   margin-block: 1.35em;
 }
 
+.prose p:has(> strong:first-child + br) {
+  margin-block: 1.65em;
+}
+
+.prose p:has(> strong:only-child) + :is(ul, ol) {
+  margin-top: -0.75em;
+}
+
 .prose strong {
   font-weight: 600;
   color: var(--color-ink);
