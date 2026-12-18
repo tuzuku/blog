@@ -81,7 +81,9 @@ export function resolveSeoMeta(input: SeoMetaInput): ResolvedSeoMeta {
     : siteConfig.title;
   const ogTitle = trimmedTitle || siteConfig.title;
   const description = input.description?.trim() || siteConfig.description;
-  const canonicalUrl = new URL(input.pathname, canonicalBase).href;
+  const normalizedPathname =
+    input.pathname === "/" ? "/" : input.pathname.replace(/\/+$/, "") || "/";
+  const canonicalUrl = new URL(normalizedPathname, canonicalBase).href;
   const ogType = input.ogType ?? "website";
   const ogImage = resolveOgImageUrl({
     cover: input.ogImage,
@@ -114,5 +116,65 @@ export function resolveSeoMeta(input: SeoMetaInput): ResolvedSeoMeta {
     ogImage,
     twitterCard: "summary_large_image",
     article,
+  };
+}
+
+export function buildWebsiteJsonLd(options: {
+  siteConfig: SiteConfig;
+  site?: URL;
+}): Record<string, unknown> {
+  const { siteConfig } = options;
+  const base = options.site ?? new URL(siteConfig.siteUrl);
+  const url = new URL("/", base).href;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.title,
+    description: siteConfig.description,
+    url,
+    inLanguage: siteConfig.lang,
+    author: {
+      "@type": "Person",
+      name: siteConfig.author.name,
+    },
+  };
+}
+
+export function buildArticleJsonLd(options: {
+  siteConfig: SiteConfig;
+  seo: ResolvedSeoMeta;
+  category?: string;
+}): Record<string, unknown> {
+  const { siteConfig, seo, category } = options;
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: seo.ogTitle,
+    description: seo.description,
+    url: seo.canonicalUrl,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": seo.canonicalUrl,
+    },
+    image: [seo.ogImage],
+    inLanguage: siteConfig.lang,
+    ...(seo.article?.publishedTime
+      ? { datePublished: seo.article.publishedTime }
+      : {}),
+    ...(seo.article?.modifiedTime
+      ? { dateModified: seo.article.modifiedTime }
+      : {}),
+    ...(category ? { articleSection: category } : {}),
+    ...(seo.article?.tags.length
+      ? { keywords: seo.article.tags.join(", ") }
+      : {}),
+    author: {
+      "@type": "Person",
+      name: siteConfig.author.name,
+    },
+    publisher: {
+      "@type": "Person",
+      name: siteConfig.author.name,
+    },
   };
 }

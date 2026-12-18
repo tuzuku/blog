@@ -17,6 +17,7 @@ const siteConfig = loadSiteConfig();
 export default defineConfig({
   site: siteConfig.siteUrl,
   output: "static",
+  trailingSlash: "never",
   image: {
     layout: "constrained",
     responsiveStyles: true,

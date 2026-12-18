@@ -91,9 +91,18 @@ describe("static build output: error page and removed routes", () => {
     const html = readDistHtml("404.html");
 
     expect(html).toContain(`<title>页面未找到 · ${siteConfig.title}</title>`);
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(html).not.toContain('<link rel="canonical"');
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/archive"');
     expect(html).toContain("data-search-trigger");
     expect(html).not.toContain("data-pagefind-body");
+  });
+
+  it("emits WebSite JSON-LD on homepage and omits KaTeX CSS on non-math pages", () => {
+    const html = readDistHtml("index.html");
+    expect(html).toContain('type="application/ld+json"');
+    expect(html).toContain('"@type":"WebSite"');
+    expect(html).not.toContain("KatexStyles");
   });
 });

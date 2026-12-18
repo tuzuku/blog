@@ -22,6 +22,7 @@
 | `/tags`、`/tags/<tag>` | 标签索引与标签文章列表 |
 | `/rss.xml` | 全文 RSS 订阅源 |
 | `/sitemap-index.xml` | 自动生成的站点地图 |
+| `/robots.txt` | 动态生成的搜索引擎爬虫规则与 Sitemap 声明 |
 | `/favicon.svg` | 由 `siteAvatar` 配置动态生成的站点图标 |
 
 ---
@@ -59,13 +60,13 @@
 
 所有站点级信息集中在根目录 [`site.config.yml`](./site.config.yml)，日常修改无需改动代码；字段缺失或格式非法会在 `pnpm check` / `pnpm build` 阶段立即报错。
 
-- `title` / `subtitle` / `description`：站点名称、副标题与 SEO 简介。
+- `title` / `description`（以及可选 `subtitle`）：站点名称、SEO 简介与副标题。
 - `siteUrl`：正式站点根地址（合法的 `http://` 或 `https://` URL），统一驱动 Astro `site`、Canonical、Sitemap、RSS 与 OG 链接。
 - `lang`：页面语言标记（默认 `zh-CN`，同时开启 Pagefind 中文分词）。
 - `author`：`name`（以及可选的 `bio`、`avatar`、`location`）。
 - `nav`：顶部导航项列表（`label` 与站内/外部 `href`，默认 `首页` 与 `归档`）。
 - `categories`：预设主分类列表（不可重复），文章 Frontmatter 中的 `category` 会对照此列表强校验。
-- `socials`：页脚社交链接（`icon` 支持 `github`、`email`、`rss`、`x`、`mastodon`、`web`）。
+- `socials`：页脚社交链接（`label` 与 `href`）。
 - `pagination`：`homePostsCount`（首页每页展示的文章条数，正整数，默认 `10`）。
 - `siteAvatar`：由 `@winkfold/avatars` 生成站点头像与 `/favicon.svg`：
   - `name`：随机种子字符串（默认使用 `author.name`）。

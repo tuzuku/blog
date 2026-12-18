@@ -1,6 +1,7 @@
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ISO_DATETIME_REGEX =
-  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+const DEFAULT_TIMEZONE_OFFSET = "+08:00";
 
 export interface ZodIssueLike {
   readonly path: readonly PropertyKey[];
@@ -65,7 +66,8 @@ export function parseStrictDate(value: unknown): Date | null {
       return null;
     }
 
-    const normalized = trimmed.replace(" ", "T");
+    const timezone = dateTimeMatch[7];
+    const normalized = `${trimmed.replace(" ", "T")}${timezone ? "" : DEFAULT_TIMEZONE_OFFSET}`;
     const parsed = new Date(normalized);
     return Number.isNaN(parsed.getTime()) ? null : parsed;
   }

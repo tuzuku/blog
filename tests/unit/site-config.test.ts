@@ -116,7 +116,13 @@ describe("site.config.yml schema validation", () => {
       "subtitle: 纸间笔记与技术思考\n",
       "",
     );
-    expect(() => parseSiteConfig(missingSubtitle)).toThrow(/subtitle/);
+    expect(parseSiteConfig(missingSubtitle).subtitle).toBeUndefined();
+
+    const blankSubtitle = VALID_YAML.replace(
+      "subtitle: 纸间笔记与技术思考\n",
+      'subtitle: "   "\n',
+    );
+    expect(() => parseSiteConfig(blankSubtitle)).toThrow(/subtitle/);
 
     const missingDescription = VALID_YAML.replace(
       "description: 一个纯静态中文个人博客\n",

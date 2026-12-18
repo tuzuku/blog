@@ -121,12 +121,13 @@ function createResultItemElement(
   signal: AbortSignal,
 ): HTMLLIElement {
   const resultType = resolveResultType(item);
-  const title = item.meta?.title?.trim() || item.url;
+  const targetUrl = formatDisplayPath(item.url);
+  const title = item.meta?.title?.trim() || targetUrl;
 
   const li = document.createElement("li");
 
   const link = document.createElement("a");
-  link.href = item.url;
+  link.href = targetUrl;
   link.dataset.searchResultLink = "";
   link.dataset.active = index === 0 ? "true" : "false";
   link.className =
@@ -149,7 +150,7 @@ function createResultItemElement(
       : "shrink-0 font-mono text-[11px] text-ink-muted";
 
   const pathEl = document.createElement("span");
-  pathEl.textContent = formatDisplayPath(item.url);
+  pathEl.textContent = targetUrl;
   pathEl.className = "truncate font-mono text-[11px] text-ink-faint";
 
   metaLeft.append(badge, pathEl);

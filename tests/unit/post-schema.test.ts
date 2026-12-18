@@ -147,6 +147,27 @@ describe("post frontmatter schema validation", () => {
     }
   });
 
+  it("parses timezone-less ISO datetimes consistently as +08:00 regardless of host timezone", () => {
+    const parsedSpace = validatePostFrontmatter(
+      {
+        ...VALID_FRONTMATTER,
+        pubDate: "2026-08-03 20:21:24",
+      },
+      ALLOWED_CATEGORIES,
+    );
+    const parsedT = validatePostFrontmatter(
+      {
+        ...VALID_FRONTMATTER,
+        pubDate: "2026-08-03T20:21:24",
+      },
+      ALLOWED_CATEGORIES,
+    );
+
+    const expectedUtc = Date.parse("2026-08-03T12:21:24.000Z");
+    expect(parsedSpace.pubDate.getTime()).toBe(expectedUtc);
+    expect(parsedT.pubDate.getTime()).toBe(expectedUtc);
+  });
+
   it("rejects blank tags and invalid boolean flags", () => {
     expect(() =>
       validatePostFrontmatter(

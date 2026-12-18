@@ -103,7 +103,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and Giscus", () => {
     expect(rssResponse.status()).toBe(200);
     const rssBody = await rssResponse.text();
     expect(rssBody).toContain("<rss");
-    expect(rssBody).toContain(`${primaryPost.url}/`);
+    expect(rssBody).toContain(`${primaryPost.url}</link>`);
     expect(rssBody).toContain("<content:encoded>");
 
     const sitemapIndexResponse = await request.get("/sitemap-index.xml");
@@ -114,8 +114,12 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and Giscus", () => {
     expect(sitemapZeroResponse.status()).toBe(200);
     const sitemapZeroBody = await sitemapZeroResponse.text();
     for (const post of publishedPosts.slice(0, 3)) {
-      expect(sitemapZeroBody).toContain(`${post.url}/`);
+      expect(sitemapZeroBody).toContain(`${post.url}</loc>`);
     }
+
+    const robotsResponse = await request.get("/robots.txt");
+    expect(robotsResponse.status()).toBe(200);
+    expect(await robotsResponse.text()).toContain("sitemap-index.xml");
 
     const ogResponse = await request.get(siteConfig.defaultOgImage);
     expect(ogResponse.status()).toBe(200);

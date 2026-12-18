@@ -133,3 +133,44 @@ export function extractTocHeadings(
     (heading) => heading.depth === 2 || heading.depth === 3,
   );
 }
+
+export function hasMathContent(rawMarkdown: string): boolean {
+  const withoutFrontmatter = rawMarkdown.replace(/^---[\s\S]*?\n---\s*/, "");
+  const nonCodeLines: string[] = [];
+  let inFence = false;
+  let fenceChar = "";
+  let fenceLen = 0;
+
+  for (const line of withoutFrontmatter.split(/\r?\n/)) {
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})([^\n]*)$/);
+    if (fenceMatch) {
+      const marker = fenceMatch[1] ?? "";
+      const info = (fenceMatch[2] ?? "").trim().toLowerCase();
+      if (!inFence) {
+        if (info === "math" || info.startsWith("math ")) {
+          return true;
+        }
+        inFence = true;
+        fenceChar = marker[0] ?? "`";
+        fenceLen = marker.length;
+      } else if (marker[0] === fenceChar && marker.length >= fenceLen) {
+        inFence = false;
+      }
+      continue;
+    }
+    if (!inFence) {
+      nonCodeLines.push(line);
+    }
+  }
+
+  const stripped = nonCodeLines
+    .join("\n")
+    .replace(/(`+)[\s\S]*?\1/g, " ")
+    .replace(/\\\$/g, " ");
+
+  if (/\$\$[\s\S]+?\$\$/.test(stripped)) {
+    return true;
+  }
+
+  return /(^|[^$])\$(?!\s)([^\n$]*?\S)\$(?!\$)/.test(stripped);
+}

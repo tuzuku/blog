@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
@@ -126,7 +126,7 @@ const giscusSchema = z.object({
 
 export const siteConfigSchema = z.object({
   title: nonEmptyString,
-  subtitle: nonEmptyString,
+  subtitle: nonEmptyString.optional(),
   description: nonEmptyString,
   siteUrl: httpUrlSchema,
   lang: nonEmptyString.default("zh-CN"),
@@ -163,7 +163,6 @@ export const siteConfigSchema = z.object({
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
 export type NavItem = z.infer<typeof navItemSchema>;
 export type SocialItem = z.infer<typeof socialItemSchema>;
-export type SocialIcon = z.infer<typeof socialIconSchema>;
 
 export function parseSiteConfig(rawYaml: string): SiteConfig {
   let parsed: unknown;
@@ -192,11 +191,20 @@ function resolveDefaultConfigPath(): string {
   return fileURLToPath(new URL("../../site.config.yml", import.meta.url));
 }
 
+const configCache = new Map<string, { mtimeMs: number; config: SiteConfig }>();
+
 export function loadSiteConfig(configPath?: string): SiteConfig {
   const targetPath = configPath ?? resolveDefaultConfigPath();
   if (!existsSync(targetPath)) {
     throw new Error(`Site configuration file not found at: ${targetPath}`);
   }
+  const { mtimeMs } = statSync(targetPath);
+  const cached = configCache.get(targetPath);
+  if (cached && cached.mtimeMs === mtimeMs) {
+    return cached.config;
+  }
   const rawYaml = readFileSync(targetPath, "utf-8");
-  return parseSiteConfig(rawYaml);
+  const config = parseSiteConfig(rawYaml);
+  configCache.set(targetPath, { mtimeMs, config });
+  return config;
 }

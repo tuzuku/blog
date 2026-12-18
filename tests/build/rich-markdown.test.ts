@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hasMathContent } from "../../src/lib/post-utils";
 import { loadPublishedPosts } from "../helpers/published-posts";
 import { readDistHtml } from "./helpers";
 
@@ -54,6 +55,18 @@ describe("static build output: rich markdown rendering on published posts", () =
       expect(html).not.toMatch(
         /<(?:script|link)\b[^>]*\b(?:src|href)="[^"]*mermaid[^"]*"/i,
       );
+    }
+  });
+
+  it("loads KaTeX CSS on demand only on posts containing math formulas", () => {
+    for (const post of publishedPosts) {
+      const html = readDistHtml(post.distHtmlPath);
+      if (hasMathContent(post.body)) {
+        expect(html).toContain("KaTeX_Main");
+      } else {
+        expect(html).not.toContain("KaTeX_Main");
+        expect(html).not.toContain("KatexStyles");
+      }
     }
   });
 });

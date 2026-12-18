@@ -39,6 +39,25 @@ export function initGiscus(): void {
   activeGiscusController = new AbortController();
   const { signal } = activeGiscusController;
 
+  const initialTheme = getCurrentTheme();
+  let lastSentTheme: ThemeMode = initialTheme;
+  let pendingTheme: ThemeMode | null = null;
+
+  const postThemeToIframe = (theme: ThemeMode): boolean => {
+    const iframe = container.querySelector<HTMLIFrameElement>(
+      "iframe.giscus-frame",
+    );
+    if (!iframe?.contentWindow) {
+      return false;
+    }
+    iframe.contentWindow.postMessage(
+      createGiscusThemeMessage(theme),
+      GISCUS_ORIGIN,
+    );
+    lastSentTheme = theme;
+    return true;
+  };
+
   const syncGiscusTheme = (event: Event) => {
     const detailTheme = (event as CustomEvent<{ theme?: unknown }>).detail
       ?.theme;
@@ -46,16 +65,28 @@ export function initGiscus(): void {
       detailTheme === "dark" || detailTheme === "light"
         ? detailTheme
         : getCurrentTheme();
-    const iframe = container.querySelector<HTMLIFrameElement>(
-      "iframe.giscus-frame",
-    );
-    iframe?.contentWindow?.postMessage(
-      createGiscusThemeMessage(theme),
-      GISCUS_ORIGIN,
-    );
+    if (!postThemeToIframe(theme)) {
+      pendingTheme = theme;
+    } else {
+      pendingTheme = null;
+    }
+  };
+
+  // Re-sync if the user toggled theme while the Giscus iframe was still booting
+  const flushPendingTheme = (event: MessageEvent) => {
+    if (event.origin !== GISCUS_ORIGIN) {
+      return;
+    }
+    const targetTheme = pendingTheme ?? getCurrentTheme();
+    if (targetTheme !== lastSentTheme) {
+      if (postThemeToIframe(targetTheme)) {
+        pendingTheme = null;
+      }
+    }
   };
 
   window.addEventListener("theme:change", syncGiscusTheme, { signal });
+  window.addEventListener("message", flushPendingTheme, { signal });
 
   if (container.dataset.giscusMounted === "true") {
     return;
@@ -75,7 +106,7 @@ export function initGiscus(): void {
       script.setAttribute(attr, value);
     }
   }
-  script.setAttribute("data-theme", getCurrentTheme());
+  script.setAttribute("data-theme", initialTheme);
 
   container.appendChild(script);
 }

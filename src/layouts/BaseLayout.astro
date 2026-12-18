@@ -1,11 +1,15 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import SearchModal from '../components/SearchModal.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import { type OgImageSource, resolveSeoMeta } from '../lib/seo';
+import {
+  buildArticleJsonLd,
+  buildWebsiteJsonLd,
+  type OgImageSource,
+  resolveSeoMeta,
+} from '../lib/seo';
 import { loadSiteConfig } from '../lib/site-config';
 
 interface Props {
@@ -14,11 +18,14 @@ interface Props {
   mainClass?: string;
   showReadingProgress?: boolean;
   hasMobileToc?: boolean;
+  noindex?: boolean;
   ogType?: 'website' | 'article';
   ogImage?: OgImageSource;
   publishedTime?: Date;
   modifiedTime?: Date;
+  category?: string;
   tags?: readonly string[];
+  includeWebsiteJsonLd?: boolean;
 }
 
 const siteConfig = loadSiteConfig();
@@ -28,11 +35,14 @@ const {
   mainClass = 'max-w-[44rem]',
   showReadingProgress = false,
   hasMobileToc = false,
+  noindex = false,
   ogType = 'website',
   ogImage,
   publishedTime,
   modifiedTime,
+  category,
   tags,
+  includeWebsiteJsonLd = false,
 } = Astro.props;
 
 const canonicalBase = Astro.site ?? new URL(siteConfig.siteUrl);
@@ -49,6 +59,15 @@ const seo = resolveSeoMeta({
   tags,
 });
 const rssUrl = new URL('/rss.xml', canonicalBase).href;
+const structuredData =
+  ogType === 'article'
+    ? buildArticleJsonLd({ siteConfig, seo, category })
+    : includeWebsiteJsonLd
+      ? buildWebsiteJsonLd({ siteConfig, site: canonicalBase })
+      : null;
+const serializedJsonLd = structuredData
+  ? JSON.stringify(structuredData).replaceAll('<', '\\u003c')
+  : null;
 ---
 
 <!doctype html>
@@ -126,7 +145,13 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
     <ClientRouter />
     <title>{seo.title}</title>
     <meta name="description" content={seo.description} />
-    <link rel="canonical" href={seo.canonicalUrl} />
+    {
+      noindex ? (
+        <meta name="robots" content="noindex, nofollow" />
+      ) : (
+        <link rel="canonical" href={seo.canonicalUrl} />
+      )
+    }
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link
       rel="alternate"
@@ -175,6 +200,15 @@ const rssUrl = new URL('/rss.xml', canonicalBase).href;
     <meta name="twitter:title" content={seo.ogTitle} />
     <meta name="twitter:description" content={seo.description} />
     <meta name="twitter:image" content={seo.ogImage} />
+    {
+      serializedJsonLd && (
+        <script
+          is:inline
+          type="application/ld+json"
+          set:html={serializedJsonLd}
+        />
+      )
+    }
     <slot name="head" />
   </head>
   <body class="flex min-h-screen flex-col bg-paper text-ink antialiased">

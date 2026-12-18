@@ -15,7 +15,33 @@ const {
   basePath = '',
 } = Astro.props;
 
-const pageNumbers = Array.from({ length: lastPage }, (_, index) => index + 1);
+type PaginationToken = number | 'ellipsis';
+
+function buildPaginationTokens(
+  currentPage: number,
+  lastPage: number,
+): PaginationToken[] {
+  if (lastPage <= 7) {
+    return Array.from({ length: lastPage }, (_, index) => index + 1);
+  }
+  const tokens: PaginationToken[] = [1];
+  const windowStart = Math.max(2, currentPage - 1);
+  const windowEnd = Math.min(lastPage - 1, currentPage + 1);
+
+  if (windowStart > 2) {
+    tokens.push('ellipsis');
+  }
+  for (let page = windowStart; page <= windowEnd; page += 1) {
+    tokens.push(page);
+  }
+  if (windowEnd < lastPage - 1) {
+    tokens.push('ellipsis');
+  }
+  tokens.push(lastPage);
+  return tokens;
+}
+
+const pageTokens = buildPaginationTokens(currentPage, lastPage);
 const normalizedBase = basePath.replace(/\/+$/, '');
 
 function getPageHref(pageNumber: number): string {
@@ -54,12 +80,19 @@ function getPageHref(pageNumber: number): string {
       </div>
 
       <ol class="flex flex-wrap items-center gap-3 font-mono tabular-nums">
-        {pageNumbers.map((pageNumber) => {
-          const isCurrent = pageNumber === currentPage;
+        {pageTokens.map((token) => {
+          if (token === 'ellipsis') {
+            return (
+              <li aria-hidden="true" class="px-1 text-ink-faint select-none">
+                …
+              </li>
+            );
+          }
+          const isCurrent = token === currentPage;
           return (
             <li>
               <a
-                href={getPageHref(pageNumber)}
+                href={getPageHref(token)}
                 aria-current={isCurrent ? 'page' : undefined}
                 class:list={[
                   'px-1 py-0.5 transition-colors',
@@ -68,7 +101,7 @@ function getPageHref(pageNumber: number): string {
                     : 'text-ink-muted hover:text-ink',
                 ]}
               >
-                {pageNumber}
+                {token}
               </a>
             </li>
           );

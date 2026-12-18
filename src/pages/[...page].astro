@@ -45,7 +45,10 @@ const pageTitle =
   page.currentPage > 1 ? `第 ${page.currentPage} 页` : undefined;
 ---
 
-<BaseLayout title={pageTitle}>
+<BaseLayout
+  title={pageTitle}
+  includeWebsiteJsonLd={page.currentPage === 1}
+>
   <h1 class="sr-only">{siteConfig.title}</h1>
 
   <section

@@ -5,12 +5,14 @@ import GiscusComments from '../../components/GiscusComments.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
+  compareByPubDateDesc,
   extractTocHeadings,
   formatPostDate,
   getAdjacentPosts,
   getCategoryUrl,
   getPostUrl,
   getTagUrl,
+  hasMathContent,
 } from '../../lib/post-utils';
 import {
   getPostReadingStats,
@@ -20,8 +22,9 @@ import {
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  return posts.map((post) => {
-    const { prev, next } = getAdjacentPosts(posts, post.id);
+  const chronologicalPosts = [...posts].sort(compareByPubDateDesc);
+  return chronologicalPosts.map((post) => {
+    const { prev, next } = getAdjacentPosts(chronologicalPosts, post.id);
     return {
       params: { slug: post.id },
       props: { post, prevPost: prev, nextPost: next },
@@ -37,6 +40,10 @@ interface Props {
 
 const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
+const hasMath = hasMathContent(post.body ?? '');
+const katexCss = hasMath
+  ? (await import('../../lib/katex-css')).katexCss
+  : null;
 
 const tocHeadings = extractTocHeadings(headings);
 const stats = getPostReadingStats(post);
@@ -71,8 +78,10 @@ const coverOgImage = post.data.cover
   ogImage={coverOgImage?.src}
   publishedTime={post.data.pubDate}
   modifiedTime={post.data.updatedDate}
+  category={post.data.category}
   tags={post.data.tags}
 >
+  {katexCss && <style is:inline slot="head" set:html={katexCss} />}
   <div
     class:list={[
       tocHeadings.length > 0

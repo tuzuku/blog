@@ -189,11 +189,23 @@ describe("static build output: Sitemap", () => {
     const sitemapXml = readDistFile("sitemap-0.xml");
     expect(sitemapXml).toContain("<urlset");
     expect(sitemapXml).toContain(`<loc>${baseOrigin}/</loc>`);
-    expect(sitemapXml).toContain(`<loc>${baseOrigin}/archive/</loc>`);
+    expect(sitemapXml).toContain(`<loc>${baseOrigin}/archive</loc>`);
 
     for (const post of publishedPosts) {
-      expect(sitemapXml).toContain(`<loc>${baseOrigin}${post.url}/</loc>`);
+      expect(sitemapXml).toContain(`<loc>${baseOrigin}${post.url}</loc>`);
     }
+  });
+
+  it("generates /robots.txt pointing to sitemap-index.xml and ships Cloudflare Pages _headers", () => {
+    const robotsTxt = readDistFile("robots.txt");
+    expect(robotsTxt).toContain("User-agent: *");
+    expect(robotsTxt).toContain(`Sitemap: ${baseOrigin}/sitemap-index.xml`);
+
+    const headers = readDistFile("_headers");
+    expect(headers).toContain("X-Content-Type-Options: nosniff");
+    expect(headers).toContain("/_astro/*");
+    expect(headers).toContain("immutable");
+    expect(headers).toContain("/pagefind/pagefind-entry.json");
   });
 });
 
@@ -213,7 +225,7 @@ describe("static build output: full-content /rss.xml", () => {
     expect(xml).toContain(
       `<description>${escapeHtml(siteConfig.description)}</description>`,
     );
-    expect(xml).toContain(`<link>${baseOrigin}/</link>`);
+    expect(xml).toContain(`<link>${baseOrigin}</link>`);
     expect(xml).toContain(`<language>${siteConfig.lang}</language>`);
 
     const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
@@ -232,7 +244,7 @@ describe("static build output: full-content /rss.xml", () => {
 
     for (const [index, post] of postsByDateDesc.entries()) {
       const item = items[index] ?? "";
-      expect(item).toContain(`<link>${baseOrigin}${post.url}/</link>`);
+      expect(item).toContain(`<link>${baseOrigin}${post.url}</link>`);
 
       const titleMatch = item.match(/<title>([\s\S]*?)<\/title>/);
       expect(decodeXmlEntities(titleMatch?.[1] ?? "")).toBe(post.data.title);

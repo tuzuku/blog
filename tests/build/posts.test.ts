@@ -12,6 +12,7 @@ import {
   escapeRegex,
   loadAllPostsFromDisk,
   loadPublishedPosts,
+  loadPublishedPostsByDateDesc,
   readBuiltPostTocAnchors,
 } from "../helpers/published-posts";
 import { DIST_DIR as distDir, readDistHtml } from "./helpers";
@@ -20,6 +21,7 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
   const siteConfig = loadSiteConfig();
   const allPosts = loadAllPostsFromDisk();
   const publishedPosts = loadPublishedPosts();
+  const chronologicalPosts = loadPublishedPostsByDateDesc();
   const draftPosts = allPosts.filter((post) => post.data.draft);
 
   it("builds stable permalink /posts/<slug> for every published post with title, dates, reading stats, category, tags, and adjacent nav", () => {
@@ -36,9 +38,11 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
         /<link rel="canonical" href="([^"]+)">/,
       );
       expect(canonicalMatch).not.toBeNull();
-      expect(canonicalMatch?.[1]?.replace(/\/$/, "")).toBe(
-        new URL(post.url, siteConfig.siteUrl).href.replace(/\/$/, ""),
+      expect(canonicalMatch?.[1]).toBe(
+        new URL(post.url, siteConfig.siteUrl).href,
       );
+      expect(html).toContain('type="application/ld+json"');
+      expect(html).toContain('"@type":"BlogPosting"');
 
       expect(html).toContain(post.formattedPubDate);
       expect(html).toMatch(/共\s*\d+\s*字/);
@@ -49,7 +53,7 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
         expect(html).toContain(`href="${getTagUrl(tag)}"`);
       }
 
-      const { prev, next } = getAdjacentPosts(publishedPosts, post.id);
+      const { prev, next } = getAdjacentPosts(chronologicalPosts, post.id);
       if (prev) {
         expect(html).toMatch(
           new RegExp(

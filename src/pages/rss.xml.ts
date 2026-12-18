@@ -38,6 +38,7 @@ export async function GET(context: APIContext): Promise<Response> {
     description: siteConfig.description,
     site,
     items,
+    trailingSlash: false,
     customData: `<language>${siteConfig.lang}</language>`,
   });
 }
