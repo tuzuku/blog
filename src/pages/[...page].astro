@@ -51,9 +51,22 @@ const pageTitle =
 >
   <h1 class="sr-only">{siteConfig.title}</h1>
 
+  {
+    page.currentPage === 1 && siteConfig.subtitle && (
+      <p
+        data-site-epigraph
+        class="mb-9 border-b border-border-subtle pt-1 pb-7 font-serif text-[15px] leading-[1.85] tracking-[0.06em] text-ink-muted sm:mb-10 sm:pb-8 sm:text-[15.5px]"
+      >
+        {siteConfig.subtitle}
+      </p>
+    )
+  }
+
   <section
     aria-labelledby="latest-posts-heading"
-    class="pt-2 sm:pt-4"
+    class:list={[
+      page.currentPage === 1 && siteConfig.subtitle ? '' : 'pt-2 sm:pt-4',
+    ]}
   >
     <div class="mb-6 flex items-baseline gap-2.5">
       <h2

@@ -21,6 +21,10 @@ describe("static build output: homepage shell", () => {
     expect(html).toContain(siteConfig.author.name);
     expect(html).not.toContain('id="author-intro-heading"');
     expect(html).toContain('id="latest-posts-heading"');
+    if (siteConfig.subtitle) {
+      expect(html).toContain("data-site-epigraph");
+      expect(html).toContain(siteConfig.subtitle);
+    }
 
     for (const social of siteConfig.socials) {
       expect(html).toContain(`href="${social.href}"`);
