@@ -85,10 +85,25 @@ describe("static build output: homepage shell", () => {
 describe("static build output: error page and removed routes", () => {
   const siteConfig = loadSiteConfig();
 
-  it("does not generate removed /about, /memos, or /posts index routes", () => {
-    expect(existsSync(path.join(distDir, "about", "index.html"))).toBe(false);
+  it("does not generate removed /memos or /posts index routes", () => {
     expect(existsSync(path.join(distDir, "memos", "index.html"))).toBe(false);
     expect(existsSync(path.join(distDir, "posts", "index.html"))).toBe(false);
+  });
+
+  it("builds /about with canonical SEO metadata, the interactive 3D two-cat stage, and profiles excluded from Pagefind", () => {
+    const html = readDistHtml("about/index.html");
+    const expectedCanonical = new URL("/about", siteConfig.siteUrl).href;
+
+    expect(html).toContain(`<title>关于 · ${siteConfig.title}</title>`);
+    expect(html).toContain(
+      `<link rel="canonical" href="${expectedCanonical}">`,
+    );
+    expect(html).toContain("data-cat-chase-stage");
+    expect(html).toContain("data-cat-canvas-host");
+    expect(html).toContain("纯蓝英短");
+    expect(html).toContain("蓝白英短");
+    expect(html).not.toContain("data-pagefind-body");
+    expect(html).not.toMatch(/react-dom|preact|svelte|vue/i);
   });
 
   it("builds a styled /404.html page with navigation links and search trigger excluded from Pagefind", () => {

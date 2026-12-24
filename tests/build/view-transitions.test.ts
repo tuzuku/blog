@@ -6,6 +6,7 @@ describe("static build output: Astro View Transitions (ClientRouter)", () => {
   const publishedPosts = loadPublishedPosts();
   const coreRoutes = [
     "index.html",
+    "about/index.html",
     "categories/index.html",
     "tags/index.html",
     "archive/index.html",

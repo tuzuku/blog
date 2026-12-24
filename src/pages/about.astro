@@ -1,0 +1,119 @@
+---
+import CatChaseStage from '../components/CatChaseStage.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteConfig } from '../lib/site-config';
+
+const siteConfig = loadSiteConfig();
+---
+
+<BaseLayout
+  title="关于"
+  description="关于 Tuzuku、这座温暖纸张风格的个人博客，以及家里两只爱追打的英短蓝猫与蓝白。"
+>
+  <section class="pb-4">
+    <header class="flex flex-col gap-2 border-b border-border pt-4 pb-6 sm:pt-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 class="font-serif text-2xl leading-tight font-semibold tracking-[0.01em] text-ink sm:text-[26px]">
+          关于
+        </h1>
+        <p class="font-mono text-xs text-ink-faint">
+          {siteConfig.author.name} · Two British Shorthairs
+        </p>
+      </div>
+      <p class="font-serif text-[14.5px] leading-relaxed text-ink-muted">
+        一只圆脸纯蓝英短、一只正八字蓝白英短，还有这册用来慢慢写字的个人笔记。
+      </p>
+    </header>
+
+    <CatChaseStage />
+
+    <section aria-labelledby="cats-profile-heading" class="mt-10">
+      <h2
+        id="cats-profile-heading"
+        class="mb-4 text-[13px] font-medium tracking-[0.04em] text-ink-muted"
+      >
+        常驻室友
+      </h2>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <article class="rounded-lg border border-border bg-surface-soft/65 p-5">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="font-serif text-[16.5px] font-semibold text-ink">
+              纯蓝英短
+            </h3>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-faint">
+              <span
+                class="inline-block h-2.5 w-2.5 rounded-full border border-ink/35 bg-[#738396]"
+                aria-hidden="true"
+              />
+              British Shorthair Blue
+            </span>
+          </div>
+          <p class="mt-2.5 font-serif text-[14.5px] leading-[1.82] text-ink-secondary">
+            一身柔和蓝灰短毛配圆滚滚的发腮脸与琥珀大眼。表面上总像一只沉稳的大毛绒团，实际上一旦盯上对方，就会压低身子摇屁股蓄力，随时发起突袭追击。
+          </p>
+        </article>
+
+        <article class="rounded-lg border border-border bg-surface-soft/65 p-5">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="font-serif text-[16.5px] font-semibold text-ink">
+              蓝白英短
+            </h3>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-faint">
+              <span
+                class="inline-block h-2.5 w-2.5 rounded-full border border-ink/35"
+                style="background: linear-gradient(135deg, #728397 50%, #f4f0e8 50%);"
+                aria-hidden="true"
+              />
+              Blue &amp; White Bicolor
+            </span>
+          </div>
+          <p class="mt-2.5 font-serif text-[14.5px] leading-[1.82] text-ink-secondary">
+            经典正八字开脸、奶油白围脖与四只白手套。身手灵活、脚底生风，最擅长在被追到角落时原地飞机耳起跳，接一套高速猫猫拳反客为主。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="about-blog-heading" class="mt-10 border-t border-border-subtle pt-8">
+      <h2
+        id="about-blog-heading"
+        class="mb-4 text-[13px] font-medium tracking-[0.04em] text-ink-muted"
+      >
+        关于我与这座博客
+      </h2>
+
+      <div class="prose max-w-none">
+        <p>
+          你好，我是 <strong>{siteConfig.author.name}</strong>。这里是我的个人自留地，用来记录软件工程实践、读书笔记与日常生活的切片。
+        </p>
+        <p>
+          整座站点以 Astro 纯静态构建，保留接近纸质书刊的留白、字体与亮暗双色阅读节奏；唯一「不那么安静」的角落，大概就是上面这两只永不停歇的英短猫。
+        </p>
+        {
+          siteConfig.socials.length > 0 && (
+            <p>
+              如果想聊聊文章里的想法，或者交流养猫心得，欢迎通过{' '}
+              {siteConfig.socials.map((social, index) => {
+                const isExternal = social.href.startsWith('http');
+                return (
+                  <>
+                    {index > 0 && ' / '}
+                    <a
+                      href={social.href}
+                      target={isExternal ? '_blank' : undefined}
+                      rel={isExternal ? 'noopener noreferrer' : undefined}
+                    >
+                      {social.label}
+                    </a>
+                  </>
+                );
+              })}{' '}
+              找到我。
+            </p>
+          )
+        }
+      </div>
+    </section>
+  </section>
+</BaseLayout>

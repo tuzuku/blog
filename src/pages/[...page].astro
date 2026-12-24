@@ -43,6 +43,7 @@ const siteConfig = loadSiteConfig();
 const { page } = Astro.props;
 const pageTitle =
   page.currentPage > 1 ? `第 ${page.currentPage} 页` : undefined;
+const showEpigraph = page.currentPage === 1 && Boolean(siteConfig.subtitle);
 ---
 
 <BaseLayout
@@ -51,38 +52,35 @@ const pageTitle =
 >
   <h1 class="sr-only">{siteConfig.title}</h1>
 
-  {
-    page.currentPage === 1 && siteConfig.subtitle && (
-      <p
-        data-site-epigraph
-        class="mb-9 border-b border-border-subtle pt-1 pb-7 font-serif text-[15px] leading-[1.85] tracking-[0.06em] text-ink-muted sm:mb-10 sm:pb-8 sm:text-[15.5px]"
-      >
-        {siteConfig.subtitle}
-      </p>
-    )
-  }
+  <section aria-labelledby="latest-posts-heading" class="pt-2 sm:pt-4">
+    <header class="mb-6 flex flex-col gap-1.5 border-b border-border-subtle pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+      <div class="flex shrink-0 items-baseline gap-2.5">
+        <h2
+          id="latest-posts-heading"
+          class="text-[13px] font-medium tracking-[0.04em] text-ink-muted"
+        >
+          最新文章
+        </h2>
+        {
+          page.lastPage > 1 && (
+            <span class="font-mono text-xs text-ink-faint tabular-nums">
+              {page.currentPage} / {page.lastPage}
+            </span>
+          )
+        }
+      </div>
 
-  <section
-    aria-labelledby="latest-posts-heading"
-    class:list={[
-      page.currentPage === 1 && siteConfig.subtitle ? '' : 'pt-2 sm:pt-4',
-    ]}
-  >
-    <div class="mb-6 flex items-baseline gap-2.5">
-      <h2
-        id="latest-posts-heading"
-        class="text-[13px] font-medium tracking-[0.04em] text-ink-muted"
-      >
-        最新文章
-      </h2>
       {
-        page.lastPage > 1 && (
-          <span class="font-mono text-xs text-ink-faint tabular-nums">
-            {page.currentPage} / {page.lastPage}
-          </span>
+        showEpigraph && (
+          <p
+            data-site-epigraph
+            class="font-serif text-[14px] leading-[1.65] tracking-[0.05em] text-ink-muted sm:text-right sm:text-[14.5px]"
+          >
+            {siteConfig.subtitle}
+          </p>
         )
       }
-    </div>
+    </header>
 
     {
       page.data.length > 0 ? (

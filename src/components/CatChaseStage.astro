@@ -1,0 +1,119 @@
+---
+// 3D interactive British Shorthair duo chase-and-play-fight stage (lazy-loaded on /about only)
+---
+
+<figure
+  data-cat-chase-stage
+  data-cat-stage-state="loading"
+  class="my-7 overflow-hidden rounded-lg border border-border bg-surface-soft"
+>
+  <div class="relative h-[340px] w-full sm:h-[420px]">
+    <div
+      data-cat-canvas-host
+      class="h-full w-full cursor-grab active:cursor-grabbing"
+      role="img"
+      aria-label="一只纯蓝英短和一只蓝白英短在纸面圆垫上互相追逐、扑击和打猫猫拳的 3D 简笔画风互动场景"
+    />
+
+    <div
+      data-cat-fallback
+      class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-ink-muted"
+    >
+      <svg
+        class="h-24 w-44 text-ink"
+        viewBox="0 0 220 120"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <ellipse cx="110" cy="96" rx="88" ry="14" stroke-dasharray="5 5" opacity="0.35" />
+        {/* Solid blue cat sketch */}
+        <g transform="translate(46 42)">
+          <ellipse cx="22" cy="36" rx="18" ry="13" fill="#738396" fill-opacity="0.35" />
+          <circle cx="38" cy="22" r="13" fill="#738396" fill-opacity="0.35" />
+          <path d="M29 12 L31 3 L37 10 M41 10 L47 3 L48 12" />
+          <path d="M4 34 Q-6 20 2 12" />
+          <circle cx="34" cy="21" r="1.5" fill="currentColor" />
+          <circle cx="43" cy="21" r="1.5" fill="currentColor" />
+          <path d="M36 26 Q38.5 28.5 41 26" />
+        </g>
+        {/* Bicolor cat sketch */}
+        <g transform="translate(128 40)">
+          <ellipse cx="24" cy="38" rx="18" ry="13" fill="#f4f0e8" fill-opacity="0.6" />
+          <circle cx="10" cy="24" r="13" fill="#f4f0e8" fill-opacity="0.6" />
+          <path d="M1 14 L2 5 L8 12 M13 12 L19 5 L20 14" />
+          <path d="M42 36 Q52 22 44 14" />
+          <circle cx="6" cy="23" r="1.5" fill="currentColor" />
+          <circle cx="15" cy="23" r="1.5" fill="currentColor" />
+          <path d="M8 28 Q10.5 30.5 13 28" />
+        </g>
+        {/* Yarn ball */}
+        <circle cx="110" cy="84" r="7" fill="#9f4a2d" fill-opacity="0.7" />
+      </svg>
+      <p class="font-serif text-sm text-ink-muted">
+        蓝猫与蓝白正在热身中…
+      </p>
+    </div>
+
+    <div
+      class="pointer-events-none absolute top-3.5 left-3.5 inline-flex items-center gap-2 rounded-full border border-border/90 bg-paper/90 px-3 py-1 text-xs text-ink-secondary backdrop-blur-xs"
+    >
+      <span
+        class="h-1.5 w-1.5 rounded-full bg-accent"
+        aria-hidden="true"
+      />
+      <span data-cat-status aria-live="polite">蓝猫追击蓝白英短中</span>
+    </div>
+  </div>
+
+  <figcaption class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-paper/75 px-4 py-2.5 text-xs text-ink-muted">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span class="inline-flex items-center gap-1.5 text-ink-secondary">
+        <span
+          class="inline-block h-2.5 w-2.5 rounded-full border border-ink/40 bg-[#738396]"
+          aria-hidden="true"
+        />
+        纯蓝英短
+      </span>
+      <span class="inline-flex items-center gap-1.5 text-ink-secondary">
+        <span
+          class="inline-block h-2.5 w-2.5 rounded-full border border-ink/40"
+          style="background: linear-gradient(135deg, #728397 50%, #f4f0e8 50%);"
+          aria-hidden="true"
+        />
+        蓝白英短
+      </span>
+      <span class="hidden text-ink-faint sm:inline">
+        拖拽转视角 · 点地抛球 · 点猫互动
+      </span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        data-cat-toss
+        class="cursor-pointer rounded-md border border-border bg-paper px-2.5 py-1 text-xs text-ink-secondary transition-colors hover:border-ink/35 hover:text-ink"
+      >
+        抛毛线球
+      </button>
+      <button
+        type="button"
+        data-cat-duel
+        class="cursor-pointer rounded-md border border-border bg-paper px-2.5 py-1 text-xs text-ink-secondary transition-colors hover:border-ink/35 hover:text-ink"
+      >
+        猫猫拳对决
+      </button>
+      <button
+        type="button"
+        data-cat-toggle-play
+        aria-pressed="false"
+        class="cursor-pointer rounded-md border border-border bg-paper px-2.5 py-1 text-xs text-ink-secondary transition-colors hover:border-ink/35 hover:text-ink"
+      >
+        暂停
+      </button>
+    </div>
+  </figcaption>
+</figure>
