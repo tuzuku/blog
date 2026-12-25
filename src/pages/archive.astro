@@ -5,7 +5,7 @@ import {
   getCategoryUrl,
   getPostUrl,
 } from '../lib/post-utils';
-import { getPublishedPosts } from '../lib/posts';
+import { getVisiblePosts } from '../lib/posts';
 import { loadSiteConfig } from '../lib/site-config';
 import {
   buildCategorySummaries,
@@ -14,13 +14,10 @@ import {
 } from '../lib/taxonomy';
 
 const siteConfig = loadSiteConfig();
-const posts = await getPublishedPosts();
-const includeDrafts = !import.meta.env.PROD;
-const archiveGroups = buildYearlyArchive(posts, { includeDrafts });
-const categories = buildCategorySummaries(posts, siteConfig.categories, {
-  includeDrafts,
-});
-const tags = buildTagSummaries(posts, { includeDrafts });
+const posts = await getVisiblePosts('chronological');
+const archiveGroups = buildYearlyArchive(posts);
+const categories = buildCategorySummaries(posts, siteConfig.categories);
+const tags = buildTagSummaries(posts);
 ---
 
 <BaseLayout

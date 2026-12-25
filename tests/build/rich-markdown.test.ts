@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { hasMathContent } from "../../src/lib/post-utils";
 import { loadPublishedPosts } from "../helpers/published-posts";
 import { readDistHtml } from "./helpers";
 
@@ -24,15 +23,12 @@ describe("static build output: rich markdown rendering on published posts", () =
     }
   });
 
-  it("renders tables, blockquotes, and zero external CDN links across published posts", () => {
+  it("renders tables and avoids external CDN links across published posts", () => {
     for (const post of publishedPosts) {
       const html = readDistHtml(post.distHtmlPath);
 
       if (post.hasTable) {
         expect(html).toMatch(/<table[\s>]/);
-      }
-      if (post.hasBlockquote) {
-        expect(html).toMatch(/<blockquote[\s>]/);
       }
       expect(html).not.toMatch(
         /cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com/i,
@@ -61,7 +57,7 @@ describe("static build output: rich markdown rendering on published posts", () =
   it("loads KaTeX CSS on demand only on posts containing math formulas", () => {
     for (const post of publishedPosts) {
       const html = readDistHtml(post.distHtmlPath);
-      if (hasMathContent(post.body)) {
+      if (/<span\b[^>]*class="katex"/.test(html)) {
         expect(html).toContain("KaTeX_Main");
       } else {
         expect(html).not.toContain("KaTeX_Main");

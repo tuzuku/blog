@@ -1,14 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getPublishedPosts } from '../../lib/posts';
+import { getVisiblePosts } from '../../lib/posts';
 import { loadSiteConfig } from '../../lib/site-config';
 import { buildCategorySummaries } from '../../lib/taxonomy';
 
 const siteConfig = loadSiteConfig();
-const posts = await getPublishedPosts();
-const categories = buildCategorySummaries(posts, siteConfig.categories, {
-  includeDrafts: !import.meta.env.PROD,
-});
+const posts = await getVisiblePosts('pinned');
+const categories = buildCategorySummaries(posts, siteConfig.categories);
 ---
 
 <BaseLayout

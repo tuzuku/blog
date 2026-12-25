@@ -1,5 +1,4 @@
 import sanitizeHtml from "sanitize-html";
-import { compareByPubDateDesc, type PostLike } from "./post-utils";
 
 const RSS_ALLOWED_TAGS = [
   ...sanitizeHtml.defaults.allowedTags,
@@ -186,8 +185,4 @@ export function sanitizeRssHtml(
       },
     },
   }).trim();
-}
-
-export function sortPostsForRss<T extends PostLike>(posts: readonly T[]): T[] {
-  return [...posts].sort(compareByPubDateDesc);
 }

@@ -1,11 +1,8 @@
 import {
-  compareByPubDateDesc,
-  filterVisiblePosts,
   formatPostDate,
   getCategoryUrl,
   getTagUrl,
   type PostLike,
-  sortPosts,
 } from "./post-utils";
 
 export interface TaxonomyPostLike extends PostLike {
@@ -13,10 +10,6 @@ export interface TaxonomyPostLike extends PostLike {
     category: string;
     tags: readonly string[];
   };
-}
-
-export interface TaxonomyOptions {
-  includeDrafts?: boolean;
 }
 
 export interface CategorySummary<
@@ -42,18 +35,16 @@ export interface ArchiveYearGroup<T extends PostLike = PostLike> {
 }
 
 export function buildCategorySummaries<T extends TaxonomyPostLike>(
-  posts: readonly T[],
+  visiblePosts: readonly T[],
   presetCategories: readonly string[],
-  options?: TaxonomyOptions,
 ): CategorySummary<T>[] {
-  const visible = filterVisiblePosts(posts, !options?.includeDrafts);
   const buckets = new Map<string, T[]>();
 
   for (const category of presetCategories) {
     buckets.set(category, []);
   }
 
-  for (const post of visible) {
+  for (const post of visiblePosts) {
     const bucket = buckets.get(post.data.category);
     if (bucket) {
       bucket.push(post);
@@ -61,7 +52,7 @@ export function buildCategorySummaries<T extends TaxonomyPostLike>(
   }
 
   return presetCategories.map((name) => {
-    const categoryPosts = sortPosts(buckets.get(name) ?? []);
+    const categoryPosts = buckets.get(name) ?? [];
     return {
       name,
       url: getCategoryUrl(name),
@@ -72,15 +63,12 @@ export function buildCategorySummaries<T extends TaxonomyPostLike>(
 }
 
 export function buildTagSummaries<T extends TaxonomyPostLike>(
-  posts: readonly T[],
-  options?: TaxonomyOptions,
+  visiblePosts: readonly T[],
 ): TagSummary<T>[] {
-  const visible = filterVisiblePosts(posts, !options?.includeDrafts);
   const buckets = new Map<string, T[]>();
 
-  for (const post of visible) {
-    for (const rawTag of new Set(post.data.tags)) {
-      const tag = rawTag.trim();
+  for (const post of visiblePosts) {
+    for (const tag of new Set(post.data.tags.map((value) => value.trim()))) {
       if (!tag) continue;
       const bucket = buckets.get(tag);
       if (bucket) {
@@ -93,12 +81,11 @@ export function buildTagSummaries<T extends TaxonomyPostLike>(
 
   return Array.from(buckets.entries())
     .map(([name, taggedPosts]) => {
-      const sorted = sortPosts(taggedPosts);
       return {
         name,
         url: getTagUrl(name),
-        count: sorted.length,
-        posts: sorted,
+        count: taggedPosts.length,
+        posts: taggedPosts,
       };
     })
     .sort((a, b) => {
@@ -110,14 +97,10 @@ export function buildTagSummaries<T extends TaxonomyPostLike>(
 }
 
 export function buildYearlyArchive<T extends PostLike>(
-  posts: readonly T[],
-  options?: TaxonomyOptions,
+  chronologicalPosts: readonly T[],
 ): ArchiveYearGroup<T>[] {
-  const visible = filterVisiblePosts(posts, !options?.includeDrafts);
-  const chronological = [...visible].sort(compareByPubDateDesc);
-
   const groups = new Map<number, T[]>();
-  for (const post of chronological) {
+  for (const post of chronologicalPosts) {
     const year = Number(formatPostDate(post.data.pubDate).slice(0, 4));
     const bucket = groups.get(year);
     if (bucket) {

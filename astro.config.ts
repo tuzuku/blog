@@ -9,6 +9,7 @@ import {
   rehypeCallouts,
   rehypeCodeBlocks,
   rehypeMermaid,
+  rehypeRecordMath,
 } from "./src/lib/markdown";
 import { loadSiteConfig } from "./src/lib/site-config";
 
@@ -22,7 +23,22 @@ export default defineConfig({
     layout: "constrained",
     responsiveStyles: true,
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap(),
+    {
+      name: "blog-draft-visibility",
+      hooks: {
+        "astro:config:setup": ({ command, updateConfig }) => {
+          updateConfig({
+            vite: {
+              define: { "import.meta.env.BLOG_SHOW_DRAFTS": command === "dev" },
+            },
+          });
+        },
+      },
+    },
+  ],
   vite: {
     plugins: [tailwindcss()],
   },
@@ -42,6 +58,7 @@ export default defineConfig({
       remarkPlugins: [remarkMath],
       rehypePlugins: [
         rehypeKatex,
+        rehypeRecordMath,
         rehypeCallouts,
         rehypeMermaid,
         rehypeCodeBlocks,

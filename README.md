@@ -149,7 +149,7 @@ comments: true
 
 - [ ] 在 Cloudflare Pages 项目的 **Custom domains** 中绑定正式域名（或先使用 `<project>.pages.dev`）。
 - [ ] 核对根目录 [`site.config.yml`](./site.config.yml) 中的 `siteUrl`、`title`、`subtitle`、`description`、`author`、`socials`、`categories` 与 `siteAvatar`。
-- [ ] 按需替换默认社交分享封面 [`public/og-default.png`](./public/og-default.png)。
+- [ ] 检查默认社交分享封面 [`public/og-default.png`](./public/og-default.png)，确认图中显示的域名与 `siteUrl` 一致。
 
 ### 3. 启用 Giscus 评论（可选）
 

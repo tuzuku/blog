@@ -11,6 +11,7 @@ import {
   escapeHtml,
   escapeRegex,
   loadPublishedPosts,
+  loadPublishedPostsByDateDesc,
 } from "../helpers/published-posts";
 import {
   extractMain,
@@ -164,7 +165,7 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
 
 describe("static build output: yearly archive (/archive) & taxonomy cross-links", () => {
   const siteConfig = loadSiteConfig();
-  const publishedPosts = loadPublishedPosts();
+  const publishedPosts = loadPublishedPostsByDateDesc();
   const yearlyArchive = buildYearlyArchive(publishedPosts);
 
   it("builds /archive grouped reverse-chronologically by year with accurate counts, dates, and post order", () => {

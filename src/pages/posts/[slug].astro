@@ -5,24 +5,21 @@ import GiscusComments from '../../components/GiscusComments.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
-  compareByPubDateDesc,
   extractTocHeadings,
   formatPostDate,
   getAdjacentPosts,
   getCategoryUrl,
   getPostUrl,
   getTagUrl,
-  hasMathContent,
 } from '../../lib/post-utils';
 import {
   getPostReadingStats,
-  getPublishedPosts,
+  getVisiblePosts,
   type PostEntry,
 } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await getPublishedPosts();
-  const chronologicalPosts = [...posts].sort(compareByPubDateDesc);
+  const chronologicalPosts = await getVisiblePosts('chronological');
   return chronologicalPosts.map((post) => {
     const { prev, next } = getAdjacentPosts(chronologicalPosts, post.id);
     return {
@@ -39,9 +36,8 @@ interface Props {
 }
 
 const { post, prevPost, nextPost } = Astro.props;
-const { Content, headings } = await render(post);
-const hasMath = hasMathContent(post.body ?? '');
-const katexCss = hasMath
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const katexCss = remarkPluginFrontmatter.hasMath === true
   ? (await import('../../lib/katex-css')).katexCss
   : null;
 
@@ -208,7 +204,7 @@ const coverOgImage = post.data.cover
                     <span class="font-mono text-xs text-ink-faint">
                       ← 上一篇
                     </span>
-                    <span class="font-serif text-[15.5px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
+                    <span class="font-reading text-[15.5px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
                       {prevPost.data.title}
                     </span>
                   </a>
@@ -225,7 +221,7 @@ const coverOgImage = post.data.cover
                     <span class="font-mono text-xs text-ink-faint">
                       下一篇 →
                     </span>
-                    <span class="font-serif text-[15.5px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
+                    <span class="font-reading text-[15.5px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
                       {nextPost.data.title}
                     </span>
                   </a>

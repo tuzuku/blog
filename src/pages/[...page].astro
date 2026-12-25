@@ -3,12 +3,12 @@ import type { GetStaticPathsOptions, Page } from 'astro';
 import Pagination from '../components/Pagination.astro';
 import PostCard from '../components/PostCard.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getPublishedPosts, type PostEntry } from '../lib/posts';
+import { getVisiblePosts, type PostEntry } from '../lib/posts';
 import { loadSiteConfig } from '../lib/site-config';
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const siteConfig = loadSiteConfig();
-  const posts = await getPublishedPosts();
+  const posts = await getVisiblePosts('pinned');
 
   if (posts.length === 0) {
     const emptyPage: Page<PostEntry> = {

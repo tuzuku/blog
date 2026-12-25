@@ -37,25 +37,16 @@ const SAMPLE_POSTS: TaxonomyPostLike[] = [
       tags: ["阅读"],
     },
   },
-  {
-    id: "draft-post",
-    data: {
-      pubDate: new Date("2026-09-01T00:00:00Z"),
-      draft: true,
-      pinned: false,
-      category: "读书",
-      tags: ["草稿标签"],
-    },
-  },
 ];
 
 describe("taxonomy builders", () => {
-  it("builds preset category summaries excluding drafts by default and keeping empty preset categories", () => {
-    const summaries = buildCategorySummaries(SAMPLE_POSTS, [
-      "技术",
-      "随笔",
-      "读书",
-    ]);
+  it("builds preset category summaries in the supplied post order and keeps empty categories", () => {
+    const [newer, pinned, other] = SAMPLE_POSTS;
+    if (!pinned || !newer || !other) throw new Error("Missing sample posts");
+    const summaries = buildCategorySummaries(
+      [pinned, newer, other],
+      ["技术", "随笔", "读书"],
+    );
 
     expect(summaries.map((s) => [s.name, s.count])).toEqual([
       ["技术", 2],
@@ -67,7 +58,7 @@ describe("taxonomy builders", () => {
     expect(summaries[0]?.url).toBe("/categories/%E6%8A%80%E6%9C%AF");
   });
 
-  it("deduplicates tags per post, sorts by count desc then zh-CN name, and excludes drafts", () => {
+  it("deduplicates tags per post and sorts tags by count then zh-CN name", () => {
     const tags = buildTagSummaries(SAMPLE_POSTS);
 
     expect(tags.map((t) => [t.name, t.count])).toEqual([
@@ -75,10 +66,9 @@ describe("taxonomy builders", () => {
       ["阅读", 1],
       ["Astro", 1],
     ]);
-    expect(tags.some((t) => t.name === "草稿标签")).toBe(false);
   });
 
-  it("groups yearly archive using Asia/Shanghai calendar year and chronological order (ignoring pinned)", () => {
+  it("groups chronological posts by calendar year in Asia/Shanghai", () => {
     const archive = buildYearlyArchive(SAMPLE_POSTS);
 
     // p2 is 2025-12-31T20:00Z -> 2026-01-01 04:00+08:00 -> grouped under 2026, after p1

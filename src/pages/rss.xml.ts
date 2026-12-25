@@ -4,14 +4,14 @@ import rss from "@astrojs/rss";
 import type { APIContext } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { getPostUrl } from "../lib/post-utils";
-import { getPublishedPosts } from "../lib/posts";
-import { sanitizeRssHtml, sortPostsForRss } from "../lib/rss";
+import { getVisiblePosts } from "../lib/posts";
+import { sanitizeRssHtml } from "../lib/rss";
 import { loadSiteConfig } from "../lib/site-config";
 
 export async function GET(context: APIContext): Promise<Response> {
   const siteConfig = loadSiteConfig();
   const site = context.site ?? new URL(siteConfig.siteUrl);
-  const posts = sortPostsForRss(await getPublishedPosts());
+  const posts = await getVisiblePosts("chronological");
 
   const container = await AstroContainer.create();
   container.addServerRenderer({ renderer: mdxRenderer });

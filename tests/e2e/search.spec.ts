@@ -25,6 +25,92 @@ const latinQuery = latinPost
   : null;
 
 test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
+  test("only opens results for the current query, even when an older request finishes last", async ({
+    page,
+  }) => {
+    await page.route("**/pagefind/pagefind.js", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: `
+          const pending = new Map();
+          addEventListener("finish-search", ({ detail }) => pending.get(detail)?.());
+          export async function search(query) {
+            const result = {
+              id: query,
+              data: async () => ({
+                url: query === "最新" ? "/categories" : "/archive",
+                excerpt: "",
+                meta: { title: query },
+              }),
+            };
+            if (query !== "初始") {
+              await new Promise((resolve) => {
+                pending.set(query, resolve);
+                document.body.dataset.startedSearch = query;
+              });
+              document.body.dataset.finishedSearch = query;
+            }
+            return { results: [result] };
+          }
+        `,
+      }),
+    );
+    await page.goto("/");
+    await page.keyboard.press("ControlOrMeta+k");
+    const dialog = page.getByRole("dialog", { name: "站内全文搜索" });
+    const input = dialog.getByRole("searchbox");
+
+    await input.fill("初始");
+    await expect(dialog.getByRole("link", { name: /初始/ })).toBeVisible();
+    await input.evaluate((element) => {
+      (element as HTMLInputElement).value = "慢查询";
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("link", { name: /初始/ })).toHaveCount(0);
+
+    await page.waitForFunction(
+      () => document.body.dataset.startedSearch === "慢查询",
+    );
+    await input.dispatchEvent("compositionstart");
+    await input.fill("最新");
+    const candidateKeys = await input.evaluate((element) =>
+      ["ArrowUp", "ArrowDown", "Enter"].map((key) =>
+        element.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      ),
+    );
+    expect(candidateKeys).toEqual([true, true, true]);
+    await expect(dialog).toBeVisible();
+    await input.dispatchEvent("compositionend");
+    await page.waitForFunction(
+      () => document.body.dataset.startedSearch === "最新",
+    );
+    await page.evaluate(() =>
+      dispatchEvent(new CustomEvent("finish-search", { detail: "最新" })),
+    );
+    const latest = dialog.getByRole("link", { name: /最新/ });
+    await expect(latest).toBeVisible();
+    await page.evaluate(() =>
+      dispatchEvent(new CustomEvent("finish-search", { detail: "慢查询" })),
+    );
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-finished-search",
+      "慢查询",
+    );
+    await expect(latest).toBeVisible();
+    await input.press("Enter");
+    await expect(page).toHaveURL(/\/categories$/);
+  });
+
   test("opens via Cmd/Ctrl+K and header trigger, loads Pagefind lazily, and closes via ESC, close button, and backdrop", async ({
     page,
   }) => {

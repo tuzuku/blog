@@ -33,6 +33,7 @@ export function initScrollFeatures(): void {
   const floatingControls = document.querySelector<HTMLElement>(
     "[data-floating-controls]",
   );
+  const main = document.getElementById("main-content");
   const backToTop =
     document.querySelector<HTMLButtonElement>("[data-back-to-top]");
   const mobileTocJump = document.querySelector<HTMLButtonElement>(
@@ -50,6 +51,7 @@ export function initScrollFeatures(): void {
 
     if (floatingControls) {
       floatingControls.dataset.visible = showFloating ? "true" : "false";
+      floatingControls.inert = !showFloating;
     }
 
     if (backToTop) {
@@ -120,6 +122,7 @@ export function initScrollFeatures(): void {
   backToTop?.addEventListener(
     "click",
     () => {
+      main?.focus({ preventScroll: true });
       window.scrollTo({
         top: 0,
         behavior: prefersReducedMotion() ? "auto" : "smooth",
@@ -138,6 +141,7 @@ export function initScrollFeatures(): void {
         return;
       }
       mobileToc.open = true;
+      mobileToc.querySelector("summary")?.focus({ preventScroll: true });
       const top = Math.max(
         0,
         mobileToc.getBoundingClientRect().top + window.scrollY - 88,

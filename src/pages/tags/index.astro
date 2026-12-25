@@ -1,12 +1,10 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getPublishedPosts } from '../../lib/posts';
+import { getVisiblePosts } from '../../lib/posts';
 import { buildTagSummaries } from '../../lib/taxonomy';
 
-const posts = await getPublishedPosts();
-const tags = buildTagSummaries(posts, {
-  includeDrafts: !import.meta.env.PROD,
-});
+const posts = await getVisiblePosts('pinned');
+const tags = buildTagSummaries(posts);
 ---
 
 <BaseLayout

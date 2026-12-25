@@ -151,4 +151,46 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
 
     await context.close();
   });
+
+  test("moves keyboard focus to mobile TOC and to the start of the main content", async ({
+    page,
+  }) => {
+    test.skip(!tocPost, "No published post with multi-section TOC available");
+    if (!tocPost) return;
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(tocPost.url);
+
+    const toc = page.locator("[data-toc-mobile]");
+    const controls = page.locator("[data-floating-controls]");
+    const tocButton = page.getByRole("button", { name: "打开文章目录" });
+    await expect(controls).toHaveAttribute("inert", "");
+    expect(
+      await tocButton.evaluate((button: HTMLButtonElement) => {
+        button.focus();
+        return document.activeElement === button;
+      }),
+    ).toBe(false);
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect(controls).not.toHaveAttribute("inert", "");
+    await tocButton.focus();
+    await page.keyboard.press("Enter");
+    await expect(toc.locator("summary")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(toc.getByRole("link").first()).toBeFocused();
+
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await expect(controls).not.toHaveAttribute("inert", "");
+    const topButton = page.getByRole("button", { name: "返回页面顶部" });
+    await topButton.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("main")).toBeFocused();
+    await expect(controls).toHaveAttribute("inert", "");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
 });

@@ -22,7 +22,6 @@ export interface PublishedPostMeta {
   hasFencedCode: boolean;
   hasMermaid: boolean;
   hasTable: boolean;
-  hasBlockquote: boolean;
   data: {
     title: string;
     description: string;
@@ -83,7 +82,6 @@ function detectMarkdownFeatures(body: string): {
   hasFencedCode: boolean;
   hasMermaid: boolean;
   hasTable: boolean;
-  hasBlockquote: boolean;
 } {
   let hasFencedCode = false;
   let hasMermaid = false;
@@ -113,9 +111,7 @@ function detectMarkdownFeatures(body: string): {
 
   const withoutCodeBlocks = nonCodeLines.join("\n");
   const hasTable = /^\|.+\|\s*\n\|[\s:|-]+\|/m.test(withoutCodeBlocks);
-  const hasBlockquote = /^>\s+\S/m.test(withoutCodeBlocks);
-
-  return { hasFencedCode, hasMermaid, hasTable, hasBlockquote };
+  return { hasFencedCode, hasMermaid, hasTable };
 }
 
 export function loadAllPostsFromDisk(): PublishedPostMeta[] {

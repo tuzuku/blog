@@ -23,26 +23,26 @@ const HeadingTag = headingLevel;
 <article class="group py-6 first:pt-0 last:pb-0">
   <div class="flex items-start justify-between gap-6">
     <div class="min-w-0 flex-1">
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-faint">
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
         <time
           datetime={post.data.pubDate.toISOString()}
           class="font-mono tabular-nums"
         >
           {formattedDate}
         </time>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true" class="text-ink-faint">·</span>
         <a
           href={getCategoryUrl(post.data.category)}
           class="text-ink-muted transition-colors hover:text-ink"
         >
           {post.data.category}
         </a>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true" class="text-ink-faint">·</span>
         <span class="tabular-nums">约 {stats.minutes} 分钟</span>
         {
           post.data.pinned && (
             <>
-              <span aria-hidden="true">·</span>
+            <span aria-hidden="true" class="text-ink-faint">·</span>
               <span class="font-medium text-accent">置顶</span>
             </>
           )
@@ -58,7 +58,7 @@ const HeadingTag = headingLevel;
         </a>
       </HeadingTag>
 
-      <p class="mt-2 font-serif text-[14.5px] leading-[1.82] text-ink-muted">
+      <p class="mt-2 font-reading text-[14.5px] leading-[1.82] text-ink-muted">
         {post.data.description}
       </p>
 
@@ -72,7 +72,7 @@ const HeadingTag = headingLevel;
               <li>
                 <a
                   href={getTagUrl(tag)}
-                  class="font-mono text-xs text-ink-faint transition-colors hover:text-ink"
+                  class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
                 >
                   #{tag}
                 </a>

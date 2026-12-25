@@ -6,7 +6,6 @@ import {
   filterVisiblePosts,
   formatPostDate,
   getAdjacentPosts,
-  hasMathContent,
   sortPosts,
 } from "../../src/lib/post-utils";
 
@@ -98,16 +97,5 @@ describe("post utilities", () => {
       { depth: 4, slug: "h4", text: "Deep" },
     ]);
     expect(toc.map((h) => h.slug)).toEqual(["h2", "h3"]);
-  });
-
-  it("detects math content accurately without false positives on currency or code blocks", () => {
-    expect(hasMathContent("行内公式 $e^{i\\pi} + 1 = 0$ 很优雅")).toBe(true);
-    expect(hasMathContent("块级公式：\n$$\nE = mc^2\n$$")).toBe(true);
-    expect(hasMathContent("```math\nx^2 + y^2 = z^2\n```")).toBe(true);
-
-    expect(hasMathContent("售价 $100 或 \\$200 美元")).toBe(false);
-    expect(hasMathContent("行内代码 `$x + y$` 不算公式")).toBe(false);
-    expect(hasMathContent("```bash\necho $HOME $PATH\n```")).toBe(false);
-    expect(hasMathContent("普通中文段落，没有任何公式。")).toBe(false);
   });
 });

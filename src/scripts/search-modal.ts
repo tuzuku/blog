@@ -278,18 +278,23 @@ export function initSearchModal(): void {
     }
   };
 
-  const resetToIdle = () => {
+  const invalidateSearch = () => {
     clearDebounce();
     searchSequence += 1;
     activeIndex = -1;
     resultsEl.replaceChildren();
+  };
+
+  const resetToIdle = () => {
+    invalidateSearch();
     statusEl.textContent = IDLE_STATUS;
     setQuickNavVisible(true);
     syncClearButton();
   };
 
   const closeModal = (restoreFocus = true) => {
-    clearDebounce();
+    invalidateSearch();
+    isComposing = false;
     skipFocusRestore = !restoreFocus;
     if (dialog.open) {
       dialog.close();
@@ -303,25 +308,13 @@ export function initSearchModal(): void {
     link.addEventListener("click", () => closeModal(false), { signal });
   }
 
-  const runSearch = async (rawQuery: string) => {
-    const query = rawQuery.trim();
-    if (!query) {
-      resetToIdle();
-      return;
-    }
-
-    const seq = ++searchSequence;
-    setQuickNavVisible(false);
-    statusEl.textContent = LOADING_STATUS;
-
+  const runSearch = async (query: string, seq: number) => {
     const pagefind = await loadPagefind();
     if (signal.aborted || seq !== searchSequence || !dialog.open) {
       return;
     }
 
     if (!pagefind) {
-      resultsEl.replaceChildren();
-      activeIndex = -1;
       statusEl.textContent = UNAVAILABLE_STATUS;
       return;
     }
@@ -339,9 +332,7 @@ export function initSearchModal(): void {
         return;
       }
 
-      resultsEl.replaceChildren();
       if (items.length === 0) {
-        activeIndex = -1;
         statusEl.textContent = `未找到与「${query}」相关的内容`;
         return;
       }
@@ -372,24 +363,24 @@ export function initSearchModal(): void {
       if (signal.aborted || seq !== searchSequence || !dialog.open) {
         return;
       }
-      resultsEl.replaceChildren();
-      activeIndex = -1;
       statusEl.textContent = UNAVAILABLE_STATUS;
     }
   };
 
-  const scheduleSearch = (rawQuery: string) => {
-    clearDebounce();
-    const query = rawQuery.trim();
+  const scheduleSearch = (delay = DEBOUNCE_MS) => {
+    const query = input.value.trim();
     if (!query) {
       resetToIdle();
       return;
     }
+    invalidateSearch();
+    const seq = searchSequence;
     setQuickNavVisible(false);
+    statusEl.textContent = LOADING_STATUS;
     debounceTimer = window.setTimeout(() => {
       debounceTimer = null;
-      void runSearch(query);
-    }, DEBOUNCE_MS);
+      void runSearch(query, seq);
+    }, delay);
   };
 
   const openModal = () => {
@@ -409,11 +400,7 @@ export function initSearchModal(): void {
     // Pre-warm Pagefind index lazily on modal open
     void loadPagefind();
 
-    if (input.value.trim().length > 0) {
-      void runSearch(input.value);
-    } else {
-      resetToIdle();
-    }
+    scheduleSearch(0);
   };
 
   const triggerButtons = document.querySelectorAll<HTMLButtonElement>(
@@ -446,12 +433,20 @@ export function initSearchModal(): void {
   );
 
   dialog.addEventListener(
+    "cancel",
+    (event) => {
+      event.preventDefault();
+      if (!isComposing) closeModal();
+    },
+    { signal },
+  );
+
+  dialog.addEventListener(
     "close",
     () => {
       if (dialog.open) {
         return;
       }
-      clearDebounce();
       if (!skipFocusRestore && lastFocusedElement?.isConnected) {
         lastFocusedElement.focus();
       }
@@ -465,6 +460,9 @@ export function initSearchModal(): void {
     "compositionstart",
     () => {
       isComposing = true;
+      invalidateSearch();
+      setQuickNavVisible(false);
+      statusEl.textContent = "正在输入…";
     },
     { signal },
   );
@@ -474,7 +472,7 @@ export function initSearchModal(): void {
     () => {
       isComposing = false;
       syncClearButton();
-      scheduleSearch(input.value);
+      scheduleSearch();
     },
     { signal },
   );
@@ -484,7 +482,7 @@ export function initSearchModal(): void {
     () => {
       syncClearButton();
       if (!isComposing) {
-        scheduleSearch(input.value);
+        scheduleSearch();
       }
     },
     { signal },
@@ -493,18 +491,17 @@ export function initSearchModal(): void {
   dialog.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape" && !isComposing && !event.isComposing) {
+      if (isComposing || event.isComposing) {
+        return;
+      }
+
+      if (event.key === "Escape") {
         event.preventDefault();
         closeModal();
         return;
       }
 
-      if (
-        event.key === "Enter" &&
-        !isComposing &&
-        !event.isComposing &&
-        document.activeElement === input
-      ) {
+      if (event.key === "Enter" && document.activeElement === input) {
         const links = getResultLinks();
         const targetLink = links[Math.max(activeIndex, 0)];
         if (targetLink) {
@@ -573,8 +570,5 @@ export function initSearchModal(): void {
     { signal },
   );
 
-  signal.addEventListener("abort", () => {
-    searchSequence += 1;
-    closeModal(false);
-  });
+  signal.addEventListener("abort", () => closeModal(false));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeRssHtml, sortPostsForRss } from "../../src/lib/rss";
+import { sanitizeRssHtml } from "../../src/lib/rss";
 
 describe("RSS HTML sanitization and sorting", () => {
   it("strips code-block UI chrome, callout icons, scripts, and simplifies Shiki spans while absolutizing relative URLs", () => {
@@ -47,40 +47,5 @@ describe("RSS HTML sanitization and sorting", () => {
       '<pre class="math-block"><code>E = mc^2</code></pre>',
     );
     expect(cleaned).not.toContain("<math");
-  });
-
-  it("sorts RSS items strictly reverse-chronologically regardless of pinned flag", () => {
-    const posts = [
-      {
-        id: "old-pinned",
-        data: {
-          pubDate: new Date("2024-01-01T00:00:00Z"),
-          draft: false,
-          pinned: true,
-        },
-      },
-      {
-        id: "newest",
-        data: {
-          pubDate: new Date("2026-06-01T00:00:00Z"),
-          draft: false,
-          pinned: false,
-        },
-      },
-      {
-        id: "middle",
-        data: {
-          pubDate: new Date("2025-05-01T00:00:00Z"),
-          draft: false,
-          pinned: false,
-        },
-      },
-    ];
-
-    expect(sortPostsForRss(posts).map((post) => post.id)).toEqual([
-      "newest",
-      "middle",
-      "old-pinned",
-    ]);
   });
 });
