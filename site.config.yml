@@ -14,8 +14,6 @@ nav:
     href: /
   - label: 归档
     href: /archive
-  - label: 关于
-    href: /about
 
 # 长文预设主分类（写作时 frontmatter 的 category 字段会对照此列表强校验）
 categories:

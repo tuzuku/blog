@@ -886,127 +886,6 @@ input[data-search-input]::-webkit-search-cancel-button {
   transform: translateY(0);
 }
 
-/* Gallery-framed Picture-in-Picture ("画中画") living artwork on /about */
-.pip-gallery-frame {
-  position: relative;
-  width: 100%;
-  margin: 0;
-  padding: 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: 1.2rem;
-  background-color: var(--color-surface-elevated);
-  box-shadow:
-    0 24px 64px -28px var(--color-shadow-deep),
-    0 2px 8px -2px rgba(24, 24, 27, 0.05);
-  transition:
-    border-color 700ms ease,
-    box-shadow 900ms ease;
-}
-
-@media (min-width: 640px) {
-  .pip-gallery-frame {
-    padding: 0.9rem;
-    border-radius: 1.35rem;
-  }
-}
-
-.pip-gallery-frame[data-lamp-state="on"] {
-  border-color: color-mix(in srgb, #d4a657 38%, var(--color-border));
-  box-shadow:
-    0 26px 70px -28px var(--color-shadow-deep),
-    0 0 42px -16px rgba(214, 169, 92, 0.24);
-}
-
-html.dark .pip-gallery-frame[data-lamp-state="on"] {
-  border-color: color-mix(in srgb, #c89a4e 34%, var(--color-border));
-  box-shadow:
-    0 28px 72px -24px rgba(0, 0, 0, 0.75),
-    0 0 46px -14px rgba(200, 154, 78, 0.22);
-}
-
-.pip-artwork-viewport {
-  position: relative;
-  width: 100%;
-  height: min(68dvh, 530px);
-  min-height: 460px;
-  overflow: hidden;
-  border-radius: 0.85rem;
-  background-color: #151923;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-@media (min-width: 640px) {
-  .pip-artwork-viewport {
-    height: auto;
-    aspect-ratio: 16 / 10;
-    min-height: 440px;
-    max-height: min(74dvh, 600px);
-    border-radius: 0.92rem;
-  }
-}
-
-.pip-artwork-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 12;
-  pointer-events: none;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 240, 206, 0.08),
-    inset 0 10px 26px rgba(8, 10, 16, 0.28);
-}
-
-/* Upper-foreground vintage pull-cord hanging cleanly from the top inner bezel of the frame */
-.fg-pull-cord-anchor {
-  position: absolute;
-  top: 0;
-  right: -0.9rem;
-  z-index: 15;
-  width: 120px;
-  height: 260px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 420ms ease;
-}
-
-@media (min-width: 640px) {
-  .fg-pull-cord-anchor {
-    top: 0;
-    right: 0.5rem;
-  }
-}
-
-[data-cat-chase-stage][data-cat-stage-state="ready"] .fg-pull-cord-anchor {
-  opacity: 1;
-}
-
-.fg-pull-cord-svg {
-  display: block;
-  width: 120px;
-  height: 260px;
-  overflow: visible;
-  filter: drop-shadow(0 6px 12px rgba(8, 10, 16, 0.45));
-}
-
-.fg-pull-cord-hit {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 64px;
-  height: 196px;
-  transform: translateX(-50%);
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: grab;
-  touch-action: none;
-  pointer-events: auto;
-}
-
-.fg-pull-cord-hit[data-dragging="true"] {
-  cursor: grabbing;
-}
-
 @media (prefers-reduced-motion: reduce) {
   #mobile-nav:not([hidden]),
   dialog[data-image-lightbox][open],
@@ -1019,8 +898,7 @@ html.dark .pip-gallery-frame[data-lamp-state="on"] {
   header[data-site-header],
   .reading-progress-bar,
   [data-floating-controls],
-  .heading-anchor-btn,
-  .pip-gallery-frame {
+  .heading-anchor-btn {
     transition-duration: 0.01ms;
   }
 }

@@ -1,4 +1,3 @@
-import { cleanupCatChase, initCatChase } from "./cat-chase";
 import { cleanupCodeCopy, initCodeCopy } from "./code-copy";
 import { cleanupGiscus, initGiscus } from "./giscus";
 import { cleanupImageLightbox, initImageLightbox } from "./image-lightbox";
@@ -11,7 +10,6 @@ import { cleanupTocScrollSpy, initTocScrollSpy } from "./toc-scrollspy";
 let lifecycleBound = false;
 
 export function cleanupClientFeatures(): void {
-  cleanupCatChase();
   cleanupGiscus();
   cleanupSearchModal();
   cleanupImageLightbox();
@@ -31,7 +29,6 @@ export function initClientFeatures(): void {
   initImageLightbox();
   initMermaidDiagrams();
   initGiscus();
-  initCatChase();
 }
 
 export function bindClientLifecycle(): void {

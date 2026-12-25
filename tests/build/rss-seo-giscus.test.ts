@@ -189,7 +189,6 @@ describe("static build output: Sitemap", () => {
     const sitemapXml = readDistFile("sitemap-0.xml");
     expect(sitemapXml).toContain("<urlset");
     expect(sitemapXml).toContain(`<loc>${baseOrigin}/</loc>`);
-    expect(sitemapXml).toContain(`<loc>${baseOrigin}/about</loc>`);
     expect(sitemapXml).toContain(`<loc>${baseOrigin}/archive</loc>`);
 
     for (const post of publishedPosts) {
