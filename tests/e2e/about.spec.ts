@@ -63,27 +63,26 @@ test.describe("About page dusk-to-lamp interactive dual-cat stage", () => {
       const canvas = stage.locator("canvas");
       await expect(canvas).toBeVisible();
       const box = await canvas.boundingBox();
-      expect(box?.width ?? 0).toBeGreaterThanOrEqual(1200);
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(800);
+      // Picture-in-Picture gallery-framed canvas centered inside the blog paper page
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(700);
+      expect(box?.width ?? 0).toBeLessThan(1180);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(420);
+      expect(box?.x ?? 0).toBeGreaterThan(60);
 
-      // Dusk standby state: lamp OFF, About Me hidden, tabby sleeping, blue cat crouching in midground
+      // Dusk standby state: lamp OFF, pure visual frame with no text overlay, tabby sleeping, blue cat crouching
       await expect(stage).toHaveAttribute("data-lamp-state", "off");
       await expect(stage).toHaveAttribute("data-tabby-state", "sleeping");
       await expect(stage).toHaveAttribute("data-blue-state", "crouching");
+      await expect(stage.locator("[data-about-me-panel]")).toHaveCount(0);
 
-      const aboutPanel = page.locator("[data-about-me-panel]");
-      await expect(aboutPanel).toHaveAttribute("aria-hidden", "true");
+      const pullTrigger = page.locator("[data-lamp-pull-trigger]");
+      await expect(pullTrigger).toBeVisible();
 
-      const pullHint = page.locator("[data-lamp-pull-trigger]");
-      await expect(pullHint).toBeVisible();
-
-      // Pull down cord -> warm pale-yellow light ON, About Me fades in, both cats animate!
-      await pullHint.click();
+      // Pull down cord -> localized warm lamp ON & both cats animate!
+      await pullTrigger.click();
       await expect(stage).toHaveAttribute("data-lamp-state", "on", {
         timeout: 4_000,
       });
-      await expect(aboutPanel).toHaveAttribute("aria-hidden", "false");
-      await expect(aboutPanel).toBeVisible();
 
       // Both cats finish their choreographed sequences cleanly
       await expect(stage).toHaveAttribute("data-blue-state", "looking_up", {

@@ -886,192 +886,125 @@ input[data-search-input]::-webkit-search-cancel-button {
   transform: translateY(0);
 }
 
-/* Quiet floating pull-cord hint & About Me fade-in panel on /about dusk-to-lamp scene */
-.about-me-panel {
-  position: absolute;
-  z-index: 10;
-  top: 4.3rem;
-  left: 50%;
-  width: min(calc(100vw - 2rem), 23.5rem);
-  padding: 0.78rem 1rem;
-  border: 1px solid rgba(255, 236, 186, 0.22);
-  border-radius: 0.75rem;
-  background-color: rgba(34, 24, 13, 0.32);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 18px 46px -22px rgba(24, 15, 6, 0.52);
-  color: #fbf2de;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate(-50%, 14px);
-  transition:
-    opacity 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
-    transform 760ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
-    visibility 0s linear 880ms;
-}
-
-@media (min-width: 640px) {
-  .about-me-panel {
-    top: 4.9rem;
-    width: min(calc(100vw - 3rem), 24.5rem);
-    padding: 1.05rem 1.3rem;
-  }
-}
-
-.about-me-eyebrow {
-  margin: 0 0 0.28rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.14em;
-  color: rgba(252, 224, 156, 0.84);
-}
-
-.about-me-heading {
+/* Gallery-framed Picture-in-Picture ("画中画") living artwork on /about */
+.pip-gallery-frame {
+  position: relative;
+  width: 100%;
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 1.12rem;
-  font-weight: 600;
-  line-height: 1.38;
-  letter-spacing: 0.02em;
-  color: #fff8e8;
-}
-
-.about-me-copy {
-  margin: 0.45rem 0 0;
-  font-family: var(--font-serif);
-  font-size: 0.82rem;
-  line-height: 1.68;
-  color: rgba(248, 235, 206, 0.9);
-}
-
-.about-me-copy-sub {
-  display: none;
+  padding: 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1.2rem;
+  background-color: var(--color-surface-elevated);
+  box-shadow:
+    0 24px 64px -28px var(--color-shadow-deep),
+    0 2px 8px -2px rgba(24, 24, 27, 0.05);
+  transition:
+    border-color 700ms ease,
+    box-shadow 900ms ease;
 }
 
 @media (min-width: 640px) {
-  .about-me-heading {
-    font-size: 1.18rem;
-  }
-
-  .about-me-copy {
-    font-size: 0.875rem;
-    line-height: 1.72;
-  }
-
-  .about-me-copy-sub {
-    display: block;
-    color: rgba(242, 223, 184, 0.82);
+  .pip-gallery-frame {
+    padding: 0.9rem;
+    border-radius: 1.35rem;
   }
 }
 
-.about-me-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.85rem;
-  margin-top: 0.62rem;
-  padding-top: 0.52rem;
-  border-top: 1px solid rgba(255, 234, 182, 0.16);
+.pip-gallery-frame[data-lamp-state="on"] {
+  border-color: color-mix(in srgb, #d4a657 38%, var(--color-border));
+  box-shadow:
+    0 26px 70px -28px var(--color-shadow-deep),
+    0 0 42px -16px rgba(214, 169, 92, 0.24);
 }
 
-.about-me-link {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.03em;
-  color: rgba(252, 226, 162, 0.88);
-  text-decoration: underline;
-  text-decoration-color: rgba(252, 226, 162, 0.32);
-  text-underline-offset: 4px;
-  transition:
-    color 160ms ease,
-    text-decoration-color 160ms ease;
+html.dark .pip-gallery-frame[data-lamp-state="on"] {
+  border-color: color-mix(in srgb, #c89a4e 34%, var(--color-border));
+  box-shadow:
+    0 28px 72px -24px rgba(0, 0, 0, 0.75),
+    0 0 46px -14px rgba(200, 154, 78, 0.22);
 }
 
-.about-me-link:hover {
-  color: #fff6db;
-  text-decoration-color: rgba(255, 246, 219, 0.8);
+.pip-artwork-viewport {
+  position: relative;
+  width: 100%;
+  height: min(68dvh, 530px);
+  min-height: 460px;
+  overflow: hidden;
+  border-radius: 0.85rem;
+  background-color: #151923;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
-[data-cat-chase-stage][data-lamp-state="on"] .about-me-panel {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate(-50%, 0);
-  transition:
-    opacity 780ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-    transform 780ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-    visibility 0s linear 0s;
+@media (min-width: 640px) {
+  .pip-artwork-viewport {
+    height: auto;
+    aspect-ratio: 16 / 10;
+    min-height: 440px;
+    max-height: min(74dvh, 600px);
+    border-radius: 0.92rem;
+  }
 }
 
-.lamp-pull-hint {
+.pip-artwork-vignette {
   position: absolute;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  transform: translate(-50%, 1.35rem);
-  padding: 0.32rem 0.76rem;
-  border: 1px solid rgba(248, 218, 146, 0.34);
-  border-radius: 9999px;
-  background-color: rgba(22, 22, 32, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #f6ddb0;
-  font-family: var(--font-serif);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  line-height: 1.3;
-  white-space: nowrap;
-  cursor: pointer;
-  opacity: 0;
+  inset: 0;
+  z-index: 12;
   pointer-events: none;
-  transition:
-    opacity 360ms ease,
-    transform 360ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 240, 206, 0.08),
+    inset 0 10px 26px rgba(8, 10, 16, 0.28);
 }
 
-.lamp-pull-hint:hover {
-  border-color: rgba(255, 232, 168, 0.72);
-  background-color: rgba(34, 32, 46, 0.86);
+/* Upper-foreground vintage pull-cord hanging cleanly from the top inner bezel of the frame */
+.fg-pull-cord-anchor {
+  position: absolute;
+  top: 0;
+  right: -0.9rem;
+  z-index: 15;
+  width: 120px;
+  height: 260px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 420ms ease;
 }
 
-.lamp-pull-hint-arrow {
-  display: inline-block;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  animation: lamp-hint-bob 1.9s ease-in-out infinite;
+@media (min-width: 640px) {
+  .fg-pull-cord-anchor {
+    top: 0;
+    right: 0.5rem;
+  }
 }
 
-[data-cat-chase-stage][data-cat-stage-state="ready"][data-lamp-state="off"]
-  .lamp-pull-hint {
-  opacity: 0.92;
+[data-cat-chase-stage][data-cat-stage-state="ready"] .fg-pull-cord-anchor {
+  opacity: 1;
+}
+
+.fg-pull-cord-svg {
+  display: block;
+  width: 120px;
+  height: 260px;
+  overflow: visible;
+  filter: drop-shadow(0 6px 12px rgba(8, 10, 16, 0.45));
+}
+
+.fg-pull-cord-hit {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 64px;
+  height: 196px;
+  transform: translateX(-50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
   pointer-events: auto;
 }
 
-[data-cat-chase-stage][data-cat-stage-state="ready"][data-lamp-state="on"]
-  .lamp-pull-hint {
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 1.9rem);
-}
-
-[data-cat-chase-stage][data-cat-stage-state="ready"][data-lamp-state="on"]
-  .lamp-pull-hint:focus-visible {
-  opacity: 0.9;
-  pointer-events: auto;
-}
-
-@keyframes lamp-hint-bob {
-  0%,
-  100% {
-    transform: translateY(-1px);
-  }
-  50% {
-    transform: translateY(2.5px);
-  }
+.fg-pull-cord-hit[data-dragging="true"] {
+  cursor: grabbing;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1079,8 +1012,7 @@ input[data-search-input]::-webkit-search-cancel-button {
   dialog[data-image-lightbox][open],
   dialog[data-image-lightbox]::backdrop,
   .search-dialog[open],
-  .search-dialog::backdrop,
-  .lamp-pull-hint-arrow {
+  .search-dialog::backdrop {
     animation: none;
   }
 
@@ -1088,8 +1020,7 @@ input[data-search-input]::-webkit-search-cancel-button {
   .reading-progress-bar,
   [data-floating-controls],
   .heading-anchor-btn,
-  .lamp-pull-hint,
-  .about-me-panel {
+  .pip-gallery-frame {
     transition-duration: 0.01ms;
   }
 }

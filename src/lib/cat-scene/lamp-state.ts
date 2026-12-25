@@ -1,28 +1,27 @@
 import type { BlueCatPhase, LampPhase, TabbyPhase } from "./types";
 
-export const PULL_TRIGGER_THRESHOLD = 0.54;
+export const PULL_TRIGGER_THRESHOLD = 0.5;
 
-//美短唤醒时间轴: 抖动耳朵 -> 缓缓睁眼 -> 舒展伸懒腰 -> 惬意坐起
-export const TABBY_EAR_TWITCH_END = 0.46;
-export const TABBY_WAKE_END = 1.12;
-export const TABBY_STRETCH_END = 2.48;
+// 美短慵懒苏醒时间轴：轻抖耳朵 -> 慢慢醒来微眯双眼 -> 慵懒伸直前爪弓背伸懒腰 -> 惬意坐定
+export const TABBY_EAR_TWITCH_END = 0.56;
+export const TABBY_WAKE_END = 1.62;
+export const TABBY_STRETCH_END = 3.52;
 
-// 蓝猫联动时间轴: 立刻兴奋竖起尾巴 -> 远处奔跑向前景 -> 停在下方好奇抬头
-export const BLUE_TAIL_UP_DURATION = 0.36;
-export const BLUE_RUN_DURATION = 1.92;
-export const BLUE_RETREAT_DURATION = 0.82;
+// 蓝猫右侧地毯联动时间轴：竖起尾巴 -> 轻快小碎步小跑几步 -> 停在中近景坐下好奇抬头
+export const BLUE_TAIL_UP_DURATION = 0.38;
+export const BLUE_RUN_DURATION = 1.72;
+export const BLUE_RETREAT_DURATION = 0.85;
 
 export interface SceneChoreographyState {
   lampOn: boolean;
-  /** Smoothly interpolated warm pale-yellow lamplight intensity (0 = quiet dusk, 1 = warm lit). */
+  /** Smoothly interpolated low-brightness warm-yellow lamplight (0 = twilight dusk, 1 = soft warm glow). */
   lampGlow: number;
-  /** Current normalized downward pull of the cord (0 = resting, 1 = fully pulled). */
+  /** Current normalized downward pull of the foreground cord (0 = resting, 1 = fully pulled). */
   cordPull: number;
   cordPullVelocity: number;
-  /** Horizontal pendulum sway of the pull-cord in radians. */
+  /** Gentle pendulum sway of the pull-cord in radians. */
   cordSway: number;
   cordSwayVelocity: number;
-  /** Hover highlight state on the pull-cord (0..1) for inviting micro-interaction feedback. */
   cordHovered: boolean;
   cordHoverGlow: number;
   isPullingCord: boolean;
@@ -30,11 +29,9 @@ export interface SceneChoreographyState {
   autoPullTimer: number;
   autoPullToggled: boolean;
 
-  /** Tabby wake-up & stretch choreography */
   tabbyPhase: TabbyPhase;
   tabbyTimer: number;
 
-  /** Blue cat midground-crouch -> tail-up -> foreground run -> curious look-up choreography */
   bluePhase: BlueCatPhase;
   blueTailTimer: number;
   blueProgress: number;
@@ -47,23 +44,16 @@ export interface SceneChoreographyState {
 }
 
 export interface TabbyPoseSample {
-  /** Base frame index (0: sleep, 1: wake, 2: stretch, 3: sit) */
   frameA: number;
-  /** Target frame index for smooth crossfade */
   frameB: number;
-  /** Crossfade factor 0..1 */
   blend: number;
-  /** Localized ear-twitch impulse (-1..1) during wake trigger */
   earTwitch: number;
-  /** Organic stretch elongation factor (0..1) during lazy cat stretch */
   stretchFactor: number;
-  /** Slow deep breathing when sleeping vs gentle awake breathing */
   breathAmp: number;
   breathSpeed: number;
   scaleX: number;
   scaleY: number;
   tiltZ: number;
-  /** True while peacefully sleeping so subtle sleepy ZZZ motes can drift up */
   isSleeping: boolean;
 }
 
@@ -71,18 +61,16 @@ export interface BlueCatPoseSample {
   x: number;
   y: number;
   z: number;
-  /** Frame index in blue-motion-strip.webp (0: crouch, 1: tailUp, 2: strideL, 3: boundAir, 4: strideR) */
+  /** Frame index in blue-motion-strip.webp (0: crouch, 1: tailUp/sit, 2: trotL, 4: trotR) */
   frameIndex: number;
-  /** True once arrived at lower foreground to display curious blue-lookup.webp */
+  /** True once settled in mid-foreground sitting curiously looking up at the camera */
   useLookUpSprite: boolean;
-  /** 0..1 depth illumination (dimmer in midground dusk, warm & clear in foreground lamplight) */
   depthLit: number;
   tiltZ: number;
   scaleX: number;
   scaleY: number;
-  /** Gentle curious head-tilt / ear perk wave while looking up at the user */
+  /** Gentle curious head-tilt wave once seated looking up at camera */
   curiousTilt: number;
-  /** Faint dusk eye glint while crouching in the dim midground */
   eyeGlint: number;
 }
 
@@ -127,7 +115,7 @@ function applyLampSwitch(
 ): void {
   state.lampOn = !state.lampOn;
   state.justToggledLamp = true;
-  state.cordSwayVelocity += (state.lampOn ? 1 : -1) * 1.75;
+  state.cordSwayVelocity += (state.lampOn ? 1 : -1) * 1.45;
 
   if (state.lampOn) {
     if (reducedMotion) {
@@ -139,7 +127,6 @@ function applyLampSwitch(
       state.blueTailTimer = BLUE_TAIL_UP_DURATION;
       state.blueArrivalBounce = 0;
     } else {
-      // Trigger synchronized dual-cat choreography!
       if (state.tabbyPhase === "sleeping") {
         state.tabbyPhase = "ear_twitch";
         state.tabbyTimer = 0;
@@ -176,8 +163,7 @@ export function setCordHovered(
   hovered: boolean,
 ): void {
   if (hovered && !state.cordHovered && !state.isPullingCord) {
-    // Tactile micro-sway impulse when cursor brushes over the pull-cord!
-    state.cordSwayVelocity += 0.45;
+    state.cordSwayVelocity += 0.36;
   }
   state.cordHovered = hovered;
 }
@@ -198,7 +184,7 @@ export function updateCordDrag(
 ): void {
   if (!state.isPullingCord) return;
   state.cordPull = clamp(pullAmount, 0, 1);
-  state.cordSway = clamp(lateralDrag, -0.35, 0.35);
+  state.cordSway = clamp(lateralDrag, -0.28, 0.28);
   state.cordSwayVelocity = 0;
 
   if (!state.toggledDuringDrag && state.cordPull >= PULL_TRIGGER_THRESHOLD) {
@@ -210,7 +196,7 @@ export function updateCordDrag(
 export function endCordPull(state: SceneChoreographyState): void {
   if (!state.isPullingCord) return;
   state.isPullingCord = false;
-  state.cordPullVelocity = -3.8 * state.cordPull;
+  state.cordPullVelocity = -3.6 * state.cordPull;
 }
 
 export function triggerQuickCordPull(
@@ -228,8 +214,8 @@ export function triggerQuickCordPull(
 }
 
 /**
- * Advances pull-cord physics, warm pale-yellow lamp illumination, tabby wake-up/stretch,
- * and blue cat tail-up foreground sprint in one unified deterministic step.
+ * Advances foreground pull-cord spring rebound, gentle unhurried lamplight bloom,
+ * silver tabby lazy wake/stretch, and blue cat light trotting steps.
  */
 export function stepSceneState(
   state: SceneChoreographyState,
@@ -241,17 +227,17 @@ export function stepSceneState(
   state.blueJustArrived = false;
   state.justToggledLamp = false;
 
-  // 1. Pull-cord hover glow & physical spring rebound
   const hoverTarget = state.cordHovered || state.isPullingCord ? 1 : 0;
   state.cordHoverGlow +=
-    (hoverTarget - state.cordHoverGlow) * (1 - Math.exp(-10 * safeDt));
+    (hoverTarget - state.cordHoverGlow) * (1 - Math.exp(-9 * safeDt));
 
+  // 1. Gentle pull-down & damped spring rebound ("拉绳被向下轻轻一拉并回弹")
   if (state.autoPullTimer > 0) {
     state.autoPullTimer += safeDt;
-    const pullDownDur = 0.15;
+    const pullDownDur = 0.2;
     if (state.autoPullTimer < pullDownDur) {
       const p = state.autoPullTimer / pullDownDur;
-      state.cordPull = (1 - (1 - p) * (1 - p)) * 0.88;
+      state.cordPull = (1 - (1 - p) * (1 - p)) * 0.82;
       if (!state.autoPullToggled && state.cordPull >= PULL_TRIGGER_THRESHOLD) {
         state.autoPullToggled = true;
         applyLampSwitch(state, reducedMotion);
@@ -262,18 +248,17 @@ export function stepSceneState(
         applyLampSwitch(state, reducedMotion);
       }
       state.autoPullTimer = 0;
-      state.cordPullVelocity = -3.9;
+      state.cordPullVelocity = -3.4;
     }
   } else if (!state.isPullingCord) {
-    // Snappy elastic spring rebound with subtle overshoot
-    const k = 165;
-    const c = 14.5;
+    const k = 148;
+    const c = 14.2;
     const acc = -k * state.cordPull - c * state.cordPullVelocity;
     state.cordPullVelocity += acc * safeDt;
     state.cordPull += state.cordPullVelocity * safeDt;
-    if (state.cordPull < -0.075) {
-      state.cordPull = -0.075;
-      state.cordPullVelocity *= -0.38;
+    if (state.cordPull < -0.065) {
+      state.cordPull = -0.065;
+      state.cordPullVelocity *= -0.35;
     }
     if (
       Math.abs(state.cordPull) < 0.0015 &&
@@ -285,20 +270,20 @@ export function stepSceneState(
   }
 
   if (!state.isPullingCord) {
-    const idleAmp = !state.lampOn ? (state.cordHovered ? 0.042 : 0.026) : 0.008;
-    const idleTarget = Math.sin(state.timeSec * 1.8) * idleAmp;
+    const idleAmp = !state.lampOn ? (state.cordHovered ? 0.028 : 0.016) : 0.006;
+    const idleTarget = Math.sin(state.timeSec * 1.5) * idleAmp;
     const swayAcc =
-      -36 * (state.cordSway - idleTarget) - 4.4 * state.cordSwayVelocity;
+      -34 * (state.cordSway - idleTarget) - 4.6 * state.cordSwayVelocity;
     state.cordSwayVelocity += swayAcc * safeDt;
     state.cordSway += state.cordSwayVelocity * safeDt;
   }
 
-  // 2. Smooth pale-yellow tungsten illumination bloom
+  // 2. Smooth, unhurried, gentle lighting fade ("全程光影过渡平缓自然")
   const targetGlow = state.lampOn ? 1 : 0;
   if (reducedMotion) {
     state.lampGlow = targetGlow;
   } else {
-    const rate = state.lampOn ? 7.8 : 6.8;
+    const rate = state.lampOn ? 3.2 : 3.8;
     state.lampGlow +=
       (targetGlow - state.lampGlow) * (1 - Math.exp(-rate * safeDt));
     if (Math.abs(targetGlow - state.lampGlow) < 0.002) {
@@ -306,8 +291,7 @@ export function stepSceneState(
     }
   }
 
-  // 3. Tabby wake-up sequence inside corner cat bed:
-  //    sleeping -> ear_twitch -> waking (open eyes) -> stretching (伸懒腰) -> awake
+  // 3. Silver tabby slow, languid wake-up & stretch
   if (state.lampOn && state.tabbyPhase !== "awake") {
     state.tabbyTimer += safeDt;
     if (state.tabbyTimer < TABBY_EAR_TWITCH_END) {
@@ -321,24 +305,24 @@ export function stepSceneState(
     }
   }
 
-  // 4. Blue cat synchronized sequence:
-  //    crouching (midground) -> tail_up (兴奋竖尾巴) -> running (跑向前景) -> looking_up (下方好奇抬头)
+  // 4. Blue cat: raises tail -> light brisk trotting steps -> sits in mid-foreground looking up!
   if (state.bluePhase === "tail_up") {
     state.blueTailTimer += safeDt;
     if (state.blueTailTimer >= BLUE_TAIL_UP_DURATION) {
       state.bluePhase = "running";
-      state.blueStridePhase = 0.05;
+      state.blueStridePhase = 0.08;
     }
   } else if (state.bluePhase === "running") {
     state.blueProgress = Math.min(
       1,
       state.blueProgress + safeDt / BLUE_RUN_DURATION,
     );
+    // Brisk, light pitter-patter trotting cadence (~3.05 steps/sec, easing softly into sitting stop)
     const brakeFactor =
-      state.blueProgress > 0.84
-        ? 1 - ((state.blueProgress - 0.84) / 0.16) * 0.45
+      state.blueProgress > 0.8
+        ? 1 - ((state.blueProgress - 0.8) / 0.2) * 0.5
         : 1;
-    state.blueStridePhase += safeDt * 2.55 * brakeFactor;
+    state.blueStridePhase += safeDt * 3.05 * brakeFactor;
 
     if (state.blueProgress >= 1) {
       state.blueProgress = 1;
@@ -351,7 +335,7 @@ export function stepSceneState(
       0,
       state.blueProgress - safeDt / BLUE_RETREAT_DURATION,
     );
-    state.blueStridePhase += safeDt * 2.1;
+    state.blueStridePhase += safeDt * 2.4;
     if (state.blueProgress <= 0) {
       state.blueProgress = 0;
       state.bluePhase = "crouching";
@@ -361,14 +345,11 @@ export function stepSceneState(
   if (state.blueArrivalBounce > 0) {
     state.blueArrivalBounce = Math.max(
       0,
-      state.blueArrivalBounce - safeDt * 1.85,
+      state.blueArrivalBounce - safeDt * 2.1,
     );
   }
 }
 
-/**
- * Evaluates the silver tabby's current wake/stretch sprite crossfade, ear-twitch, and stretch motion.
- */
 export function sampleTabbyPose(
   state: SceneChoreographyState,
 ): TabbyPoseSample {
@@ -381,8 +362,8 @@ export function sampleTabbyPose(
       blend: 0,
       earTwitch: 0,
       stretchFactor: 0,
-      breathAmp: 0.024,
-      breathSpeed: 1.05,
+      breathAmp: 0.022,
+      breathSpeed: 0.95,
       scaleX: 1,
       scaleY: 1,
       tiltZ: 0,
@@ -391,86 +372,82 @@ export function sampleTabbyPose(
   }
 
   if (state.tabbyPhase === "ear_twitch") {
-    // Crisp playful double ear-flick right as the lamp light hits!
     const p = clamp(t / TABBY_EAR_TWITCH_END, 0, 1);
-    const flick1 = Math.sin(clamp(p / 0.42, 0, 1) * Math.PI);
-    const flick2 = Math.sin(clamp((p - 0.46) / 0.42, 0, 1) * Math.PI) * 0.78;
+    const flick1 = Math.sin(clamp(p / 0.44, 0, 1) * Math.PI);
+    const flick2 = Math.sin(clamp((p - 0.48) / 0.42, 0, 1) * Math.PI) * 0.72;
     const earTwitch = flick1 - flick2;
     return {
       frameA: 0,
       frameB: 1,
-      blend: p > 0.72 ? ((p - 0.72) / 0.28) * 0.25 : 0,
+      blend: p > 0.7 ? ((p - 0.7) / 0.3) * 0.28 : 0,
       earTwitch,
       stretchFactor: 0,
-      breathAmp: 0.018,
-      breathSpeed: 1.4,
-      scaleX: 1 + Math.abs(earTwitch) * 0.014,
-      scaleY: 1 + Math.abs(earTwitch) * 0.018,
-      tiltZ: earTwitch * 0.022,
+      breathAmp: 0.017,
+      breathSpeed: 1.25,
+      scaleX: 1 + Math.abs(earTwitch) * 0.01,
+      scaleY: 1 + Math.abs(earTwitch) * 0.014,
+      tiltZ: earTwitch * 0.016,
       isSleeping: false,
     };
   }
 
   if (state.tabbyPhase === "waking") {
-    // Slowly lifts head & opens golden eyes (frame 0 -> 1 smoothly)
+    // Slowly wakes up & drowsily squints golden eyes ("慢慢醒来，微眯双眼")
     const p = clamp(
       (t - TABBY_EAR_TWITCH_END) / (TABBY_WAKE_END - TABBY_EAR_TWITCH_END),
       0,
       1,
     );
-    const smoothOpen = 1 - (1 - Math.min(1, p * 1.65)) ** 2;
-    const prepStretch = p > 0.76 ? (p - 0.76) / 0.24 : 0;
+    const smoothOpen = 1 - (1 - Math.min(1, p * 2.2)) ** 2;
     return {
-      frameA: prepStretch > 0 ? 1 : 0,
-      frameB: prepStretch > 0 ? 2 : 1,
-      blend: prepStretch > 0 ? prepStretch * 0.35 : 0.25 + smoothOpen * 0.75,
+      frameA: 0,
+      frameB: 1,
+      blend: Math.min(1, 0.28 + smoothOpen * 0.72),
       earTwitch: 0,
-      stretchFactor: prepStretch * 0.2,
+      stretchFactor: 0,
       breathAmp: 0.016,
-      breathSpeed: 1.6,
-      scaleX: 1 + prepStretch * 0.03,
-      scaleY: 1 - prepStretch * 0.02,
-      tiltZ: Math.sin(p * Math.PI) * 0.018,
+      breathSpeed: 1.4,
+      scaleX: 1,
+      scaleY: 1,
+      tiltZ: Math.sin(p * Math.PI) * 0.014,
       isSleeping: false,
     };
   }
 
   if (state.tabbyPhase === "stretching") {
-    // Delicious full arched-back lazy cat stretch (frame 2) tapering gently into upright sit (frame 3)!
+    // Unhurried, languid front-paw extension & arched-back stretch ("慵懒地伸直前爪、弓起背伸了个懒腰")
     const p = clamp(
       (t - TABBY_WAKE_END) / (TABBY_STRETCH_END - TABBY_WAKE_END),
       0,
       1,
     );
-    // Smooth bell curve peaking in the middle of the stretch for luxurious elongation
-    const stretchCurve = Math.sin(clamp(p / 0.82, 0, 1) * Math.PI);
-    const settleBlend = p > 0.76 ? (p - 0.76) / 0.24 : 0;
-    const enterBlend = p < 0.14 ? p / 0.14 : 1;
+    const stretchCurve = Math.sin(clamp(p / 0.84, 0, 1) * Math.PI);
+    const enterBlend = p < 0.09 ? p / 0.09 : 1;
+    const settleBlend = p > 0.88 ? (p - 0.88) / 0.12 : 0;
 
     return {
-      frameA: settleBlend > 0 ? 2 : p < 0.14 ? 1 : 2,
+      frameA: settleBlend > 0 ? 2 : p < 0.09 ? 1 : 2,
       frameB: settleBlend > 0 ? 3 : 2,
       blend: settleBlend > 0 ? settleBlend : enterBlend,
       earTwitch: 0,
       stretchFactor: stretchCurve,
       breathAmp: 0.015,
-      breathSpeed: 1.75,
-      scaleX: 1 + stretchCurve * 0.085,
-      scaleY: 1 - stretchCurve * 0.04 + Math.sin(p * Math.PI * 2) * 0.012,
-      tiltZ: -stretchCurve * 0.038,
+      breathSpeed: 1.5,
+      scaleX: 1 + stretchCurve * 0.075,
+      scaleY: 1 - stretchCurve * 0.036 + Math.sin(p * Math.PI * 2) * 0.01,
+      tiltZ: -stretchCurve * 0.032,
       isSleeping: false,
     };
   }
 
-  // Settled awake sitting pose (original untouched tabby-sit.webp!)
   return {
     frameA: 3,
     frameB: 3,
     blend: 0,
     earTwitch: 0,
     stretchFactor: 0,
-    breathAmp: 0.016,
-    breathSpeed: 1.72,
+    breathAmp: 0.015,
+    breathSpeed: 1.6,
     scaleX: 1,
     scaleY: 1,
     tiltZ: 0,
@@ -479,8 +456,11 @@ export function sampleTabbyPose(
 }
 
 /**
- * Evaluates the British Shorthair blue cat's 3D path, tail-up pop, front-running frame,
- * bounding arc, and foreground curious look-up idle.
+ * Evaluates the chubby British Shorthair blue cat's motion:
+ * - Starts calmly crouched on the right-side woven rug
+ * - Raises its tail straight up
+ * - Takes brisk, light little trotting steps (alternating 1 -> 2 -> 1 -> 4 with dainty hops!)
+ * - Sits neatly in mid-foreground preserving 100% identical round face & smooth blue-grey fur!
  */
 export function sampleBlueCatPose(
   state: SceneChoreographyState,
@@ -488,30 +468,25 @@ export function sampleBlueCatPose(
 ): BlueCatPoseSample {
   const p = clamp(state.blueProgress, 0, 1);
 
-  // Depth-calibrated Z curve: eager sprint forward, cushioned skid-stop right at the bottom foreground
-  const easedZ =
-    p < 0.82
-      ? (p / 0.82) ** 0.94 * 0.92
-      : 0.92 + (1 - Math.max(0, 1 - (p - 0.82) / 0.18) ** 2.15) * 0.08;
+  // Smooth ease-in-out cubic/sine path so the short trot feels unhurried, light, and natural
+  const eased = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
 
-  const z = path.startZ + (path.endZ - path.startZ) * easedZ;
-
-  // Natural gentle horizontal approach curve converging straight to center-bottom
+  const z = path.startZ + (path.endZ - path.startZ) * eased;
   const weaveAmp =
-    state.bluePhase === "running"
-      ? Math.sin(p * Math.PI) * 0.14 * (1 - p * 0.45)
-      : 0;
+    state.bluePhase === "running" ? Math.sin(p * Math.PI) * 0.08 : 0;
   const x =
     path.startX +
-    (path.endX - path.startX) * easedZ +
-    Math.sin(p * Math.PI * 2.6) * weaveAmp;
+    (path.endX - path.startX) * eased +
+    Math.sin(p * Math.PI * 2.2) * weaveAmp;
 
-  // Map running stride to frames [1 (tailUp push), 2 (strideL), 3 (boundAir), 4 (strideR)]
+  // Light pitter-patter trotting cycle ("迈着轻快的小碎步"):
+  // 1 (tail-up gather) -> 2 (left front paw step) -> 1 (gather) -> 4 (right front paw step)
+  // Keeps every paw step grounded, dainty, and 100% consistent in shape & style!
   const cycleFrac = ((state.blueStridePhase % 1) + 1) % 1;
-  const runCycleFrames = [1, 2, 3, 4] as const;
-  const runFrame = runCycleFrames[Math.min(3, Math.floor(cycleFrac * 4))] ?? 1;
+  const trotFrames = [1, 2, 1, 4] as const;
+  const trotFrame = trotFrames[Math.min(3, Math.floor(cycleFrac * 4))] ?? 1;
 
-  let frameIndex = 0; // Frame 0: calm midground crouch
+  let frameIndex = 0; // Frame 0: crouched on right rug
   let y = 0;
   let tiltZ = 0;
   let scaleX = 1;
@@ -519,48 +494,45 @@ export function sampleBlueCatPose(
   let curiousTilt = 0;
 
   if (state.bluePhase === "tail_up") {
-    // Excited vertical tail pop + eager springy anticipation hop!
     frameIndex = 1;
     const tp = clamp(state.blueTailTimer / BLUE_TAIL_UP_DURATION, 0, 1);
     const pop = Math.sin(tp * Math.PI);
-    y = pop * 0.14;
-    scaleX = 1 - pop * 0.055;
-    scaleY = 1 + pop * 0.09;
-    tiltZ = Math.sin(tp * Math.PI * 2) * 0.032;
+    y = pop * 0.075;
+    scaleX = 1 - pop * 0.035;
+    scaleY = 1 + pop * 0.06;
+    tiltZ = Math.sin(tp * Math.PI * 2) * 0.022;
   } else if (state.bluePhase === "running") {
-    frameIndex = runFrame;
-    const hopWave = Math.max(0, Math.sin((cycleFrac - 0.15) * Math.PI * 1.15));
-    const endTaper = p > 0.86 ? (1 - p) / 0.14 : 1;
-    y = hopWave * (0.16 + 0.1 * Math.sin(p * Math.PI)) * endTaper;
-    tiltZ =
-      Math.sin(cycleFrac * Math.PI * 2) *
-      0.048 *
-      (1 - Math.max(0, p - 0.84) * 6);
-    scaleX = 1 - hopWave * 0.04;
-    scaleY = 1 + hopWave * 0.052;
+    frameIndex = trotFrame;
+    // Dainty light pitter-patter step bounce (twice per cycle — once per alternating front paw!)
+    const stepBounce = Math.abs(Math.sin(cycleFrac * Math.PI * 2));
+    const endTaper = p > 0.82 ? (1 - p) / 0.18 : 1;
+    y = stepBounce * 0.058 * endTaper;
+    tiltZ = Math.sin(cycleFrac * Math.PI * 2) * 0.034 * endTaper;
+    scaleX = 1 - stepBounce * 0.018;
+    scaleY = 1 + stepBounce * 0.024;
   } else if (state.bluePhase === "retreating") {
-    frameIndex = runFrame;
-    const hopWave = Math.max(0, Math.sin(cycleFrac * Math.PI));
-    y = hopWave * 0.1;
+    frameIndex = trotFrame;
+    y = Math.abs(Math.sin(cycleFrac * Math.PI * 2)) * 0.045;
   } else if (state.bluePhase === "looking_up") {
+    // Stay directly on Frame 1 of blue-motion-strip.webp (exact same smooth blue-grey fur & round face!)
+    // enhanced with a gentle curious head tilt & soft seated settle!
     frameIndex = 1;
     if (state.blueArrivalBounce > 0) {
       const bp = 1 - state.blueArrivalBounce;
-      const squish = Math.sin(bp * Math.PI * 2.4) * Math.exp(-bp * 3.8) * 0.09;
+      const squish = Math.sin(bp * Math.PI * 2.0) * Math.exp(-bp * 4.2) * 0.055;
       scaleX = 1 + squish;
       scaleY = 1 - squish;
     }
-    // Subtle curious head-tilt sway as it gazes upward at the user!
-    curiousTilt = Math.sin(state.timeSec * 1.15) * 0.026;
-    tiltZ = curiousTilt;
+    // Gentle curious head tilt looking up at the camera ("好奇地抬头看向镜头")
+    curiousTilt = 0.055 + Math.sin(state.timeSec * 1.1) * 0.022;
+    tiltZ = 0;
   }
 
-  // Depth illumination: softly recessed in midground dusk, brightly warmed as it reaches foreground
-  const depthLit = clamp(0.46 + p ** 0.8 * 0.54, 0.46, 1);
+  const depthLit = clamp(0.68 + p * 0.32, 0.68, 1);
   const eyeGlint =
     state.bluePhase === "crouching" && state.lampGlow < 0.35
       ? (1 - state.lampGlow / 0.35) *
-        (0.45 + 0.35 * Math.sin(state.timeSec * 1.9))
+        (0.32 + 0.25 * Math.sin(state.timeSec * 1.7))
       : 0;
 
   return {

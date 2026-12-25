@@ -11,6 +11,12 @@ export interface LampPlacement {
   scale: number;
 }
 
+export interface RugPlacement {
+  x: number;
+  z: number;
+  scale: number;
+}
+
 export interface BlueCatPathPlacement {
   startX: number;
   startZ: number;
@@ -22,6 +28,7 @@ export interface LoungePlacement {
   sofa: { x: number; z: number };
   sofaSeat: SofaSeatTarget;
   lamp: LampPlacement;
+  rug: RugPlacement;
   bluePath: BlueCatPathPlacement;
   cameraRadius: number;
 }
@@ -34,21 +41,22 @@ export interface DropResolution {
 }
 
 /**
- * Computes calm, healing 3D placement for the dusk-to-lamp About page:
- * - Corner orange striped cat bed + sleeping/stretching American Shorthair tabby (bottom-left corner)
- * - Vintage pleated table lamp + interactive hanging pull-cord (right-midground)
- * - British Shorthair blue cat crouching in midground -> bounding straight to lower-center foreground
- * - Leaves upper-left / upper-center warm space cleanly open for the fading-in About Me editorial copy
+ * Calm, balanced 3D staging:
+ * - Left corner orange cat bed + sleeping/stretching silver tabby
+ * - Right side vintage desk lamp + woven rug beneath/beside it
+ * - Chubby blue cat starts on the right-side rug, raises tail, and takes light brisk trots
+ *   to sit in mid-foreground looking curiously up at the camera!
  */
 export function computeLoungePlacement(aspect: number): LoungePlacement {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6;
   if (safeAspect < 0.85) {
-    const sofa = { x: -0.98, z: -0.22 };
+    const sofa = { x: -0.96, z: -0.18 };
     return {
       sofa,
       sofaSeat: { x: sofa.x - 0.04, y: 0.44, z: sofa.z + 0.09 },
-      lamp: { x: 0.94, y: 0, z: -0.52, scale: 0.84 },
-      bluePath: { startX: 0.06, startZ: -5.2, endX: 0.02, endZ: 3.15 },
+      lamp: { x: 0.96, y: 0, z: -0.68, scale: 0.84 },
+      rug: { x: 0.56, z: -1.15, scale: 0.72 },
+      bluePath: { startX: 0.46, startZ: -1.85, endX: 0.06, endZ: 2.1 },
       cameraRadius: 9.8,
     };
   }
@@ -57,17 +65,19 @@ export function computeLoungePlacement(aspect: number): LoungePlacement {
     return {
       sofa,
       sofaSeat: { x: sofa.x - 0.04, y: 0.45, z: sofa.z + 0.09 },
-      lamp: { x: 1.58, y: 0, z: -0.62, scale: 0.94 },
-      bluePath: { startX: 0.12, startZ: -5.2, endX: 0.0, endZ: 2.75 },
+      lamp: { x: 1.62, y: 0, z: -0.72, scale: 0.94 },
+      rug: { x: 1.05, z: -1.25, scale: 0.88 },
+      bluePath: { startX: 0.86, startZ: -1.95, endX: 0.1, endZ: 1.72 },
       cameraRadius: 7.65,
     };
   }
-  const sofa = { x: -2.18, z: 0.42 };
+  const sofa = { x: -2.14, z: 0.42 };
   return {
     sofa,
     sofaSeat: { x: sofa.x - 0.04, y: 0.45, z: sofa.z + 0.09 },
-    lamp: { x: 2.02, y: 0, z: -0.58, scale: 1.0 },
-    bluePath: { startX: 0.14, startZ: -5.2, endX: 0.0, endZ: 2.58 },
+    lamp: { x: 2.02, y: 0, z: -0.68, scale: 0.98 },
+    rug: { x: 1.26, z: -1.25, scale: 1.0 },
+    bluePath: { startX: 1.02, startZ: -1.95, endX: 0.14, endZ: 1.58 },
     cameraRadius: 6.75,
   };
 }
@@ -76,11 +86,6 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-/**
- * Resolves where a dragged tabby settles on release:
- * - Releasing near the orange cat bed snuggles her softly back onto the cushion.
- * - Releasing away from the bed sets her cleanly on the floor.
- */
 export function resolveDropSpot(
   catId: "tabby" | "blue",
   dropX: number,

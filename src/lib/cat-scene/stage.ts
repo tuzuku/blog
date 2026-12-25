@@ -26,9 +26,13 @@ export interface CatStageStateSnapshot {
   lampPhase: LampPhase;
   tabbyPhase: TabbyPhase;
   bluePhase: BlueCatPhase;
-  /** Normalized 0..1 screen coordinates of the hanging pull-cord bead (x: left->right, y: bottom->top) */
-  cordTipScreenX: number;
-  cordTipScreenY: number;
+}
+
+export interface CordFrameSnapshot {
+  cordPull: number;
+  cordSway: number;
+  cordHoverGlow: number;
+  lampGlow: number;
 }
 
 export interface CatStageOptions {
@@ -36,11 +40,16 @@ export interface CatStageOptions {
   initialTheme: ThemeMode;
   reducedMotion: boolean;
   onStateChange?: (snapshot: CatStageStateSnapshot) => void;
+  onCordFrame?: (frame: CordFrameSnapshot) => void;
 }
 
 export interface CatStageHandle {
   setTheme(theme: ThemeMode): void;
   pullLampCord(): void;
+  beginCordDrag(): void;
+  moveCordDrag(pullNorm: number, lateralSway: number): void;
+  endCordDrag(wasQuickClick: boolean): void;
+  setCordHover(hovered: boolean): void;
   setPaused(paused: boolean): void;
   isPaused(): boolean;
   dispose(): void;
@@ -51,7 +60,6 @@ const ASSET_URLS = {
   tabbyWakeupStrip: "/images/ghibli-cats/tabby-wakeup-strip.webp",
   deskLamp: "/images/ghibli-cats/desk-lamp.webp",
   blueMotionStrip: "/images/ghibli-cats/blue-motion-strip.webp",
-  blueLookUp: "/images/ghibli-cats/blue-lookup.webp",
 } as const;
 
 function loadTexture(
@@ -72,7 +80,8 @@ function loadTexture(
 export function mountCatChaseStage(
   options: CatStageOptions,
 ): CatStageHandle | null {
-  const { container, initialTheme, reducedMotion, onStateChange } = options;
+  const { container, initialTheme, reducedMotion, onStateChange, onCordFrame } =
+    options;
 
   let renderer: THREE.WebGLRenderer;
   try {
@@ -138,20 +147,20 @@ export function mountCatChaseStage(
     ASSET_URLS.blueMotionStrip,
     requestStaticRender,
   );
-  const blueLookUpTex = loadTexture(
-    loader,
-    ASSET_URLS.blueLookUp,
-    requestStaticRender,
-  );
 
   let placement = computeLoungePlacement(camera.aspect);
   const sceneState = createInitialSceneState();
 
-  // 0. Dusk-to-warm-pale-yellow atmospheric room backdrop & perspective floor
+  // 0. Quiet dusk window-blue room + soft localized warm lamp pool + right-side woven rug
   const roomAtmosphere = createRoomAtmosphere(palette);
+  roomAtmosphere.setRugPosition(
+    placement.rug.x,
+    placement.rug.z,
+    placement.rug.scale,
+  );
   scene.add(roomAtmosphere.root);
 
-  // 1. Original orange striped plush cat bed in the bottom-left corner
+  // 1. Original orange striped cat bed in the left corner
   const sofaActor: LoungeActor = createLoungeActor({
     id: "sofa",
     texture: sofaTex,
@@ -169,7 +178,7 @@ export function mountCatChaseStage(
   });
   scene.add(sofaActor.root);
 
-  // 2. Original silver tabby ("美短") sleeping in the cat bed -> ear twitch -> open eyes -> stretch -> sit!
+  // 2. Original silver tabby ("银渐层美短") sleeping -> squinting awake -> lazy arched stretch -> sit
   const tabbyActor = createTabbyActor({
     wakeupStripTexture: tabbyStripTex,
     palette,
@@ -181,7 +190,7 @@ export function mountCatChaseStage(
   });
   scene.add(tabbyActor.root);
 
-  // 3. Vintage Studio Ghibli table lamp ("复古台灯") with interactive pull-cord & hover highlight
+  // 3. Vintage table lamp ("复古台灯") with soft, low-brightness localized warm glow
   const lampActor = createDeskLampActor({
     texture: lampTex,
     palette,
@@ -194,10 +203,9 @@ export function mountCatChaseStage(
   });
   scene.add(lampActor.root);
 
-  // 4. Original British Shorthair blue cat ("蓝猫") crouching in midground -> tail up -> runs to foreground -> looks up curiously!
+  // 4. Chubby grey-blue British Shorthair ("圆润蓝猫") on the right rug -> tail up -> light brisk trots -> sits in mid-foreground looking up!
   const blueCatActor = createBlueCatActor({
     motionStripTexture: blueMotionTex,
-    lookUpTexture: blueLookUpTex,
     palette,
   });
   scene.add(blueCatActor.root);
@@ -208,80 +216,42 @@ export function mountCatChaseStage(
 
   let tabbyOnSofa = true;
 
-  let azimuth = 0.01;
-  let targetAzimuth = 0.01;
-  let elevation = 0.21;
-  let targetElevation = 0.21;
-  let hoverX = 0;
-  let hoverY = 0;
+  // Rock-steady serene framing ("画面稳定")
   const lookTarget = new THREE.Vector3(0.0, 0.78, -0.2);
-
   const lampScreenPos = new THREE.Vector2();
-  const cordTipScreenPos = new THREE.Vector2();
   const lampFloorPos = new THREE.Vector2();
 
   let lastReportedLamp: LampPhase | null = null;
   let lastReportedTabby: TabbyPhase | null = null;
   let lastReportedBlue: BlueCatPhase | null = null;
-  let lastReportedCordX = -1;
-  let lastReportedCordY = -1;
 
   const notifyStateIfChanged = (force = false): void => {
     if (!onStateChange) return;
     const lp = getLampPhase(sceneState);
     const tp = sceneState.tabbyPhase;
     const bp = sceneState.bluePhase;
-    lampActor.getCordTipScreenPos(camera, cordTipScreenPos);
-    const cx = Math.round(cordTipScreenPos.x * 1000) / 1000;
-    const cy = Math.round(cordTipScreenPos.y * 1000) / 1000;
     if (
       force ||
       lp !== lastReportedLamp ||
       tp !== lastReportedTabby ||
-      bp !== lastReportedBlue ||
-      Math.abs(cx - lastReportedCordX) > 0.01 ||
-      Math.abs(cy - lastReportedCordY) > 0.01
+      bp !== lastReportedBlue
     ) {
       lastReportedLamp = lp;
       lastReportedTabby = tp;
       lastReportedBlue = bp;
-      lastReportedCordX = cx;
-      lastReportedCordY = cy;
       onStateChange({
         lampPhase: lp,
         tabbyPhase: tp,
         bluePhase: bp,
-        cordTipScreenX: cx,
-        cordTipScreenY: cy,
       });
     }
   };
 
-  const updateCamera = (dt: number): void => {
-    const damp = 1 - Math.exp(-5.5 * dt);
-    azimuth += (targetAzimuth + hoverX * 0.045 - azimuth) * damp;
-
-    // Gentle empathetic camera crouch as the blue cat bounds right up to gaze at the user
-    const arrivalDip =
-      !reducedMotion && sceneState.blueProgress > 0.45
-        ? ((sceneState.blueProgress - 0.45) / 0.55) * 0.026
-        : 0;
-    const landingNod =
-      !reducedMotion && sceneState.blueArrivalBounce > 0
-        ? Math.sin((1 - sceneState.blueArrivalBounce) * Math.PI) * 0.014
-        : 0;
-
-    elevation +=
-      (targetElevation - arrivalDip - landingNod + hoverY * 0.022 - elevation) *
-      damp;
-
+  const updateCamera = (): void => {
+    const elevation = 0.21;
     const radius = placement.cameraRadius;
     const horiz = Math.cos(elevation) * radius;
-    camera.position.set(
-      Math.sin(azimuth) * horiz,
-      Math.sin(elevation) * radius + 0.42,
-      Math.cos(azimuth) * horiz,
-    );
+    camera.position.set(0, Math.sin(elevation) * radius + 0.42, horiz);
     camera.lookAt(lookTarget);
   };
 
@@ -292,20 +262,12 @@ export function mountCatChaseStage(
       blueCatActor.spawnArrivalPuff();
     }
 
-    updateCamera(dt);
+    updateCamera();
 
     const glow = sceneState.lampGlow;
     sofaActor.setLampGlow(glow);
 
-    lampActor.update(
-      elapsedSec,
-      dt,
-      glow,
-      sceneState.cordPull,
-      sceneState.cordSway,
-      sceneState.cordHoverGlow,
-      camera,
-    );
+    lampActor.update(elapsedSec, dt, glow, camera);
     lampActor.getLampScreenPos(camera, lampScreenPos);
     lampActor.getFloorPos(lampFloorPos);
     roomAtmosphere.update(glow, elapsedSec, lampScreenPos, lampFloorPos);
@@ -319,6 +281,12 @@ export function mountCatChaseStage(
     sofaActor.update(elapsedSec, dt, camera);
     purrFx.update(dt, camera);
 
+    onCordFrame?.({
+      cordPull: sceneState.cordPull,
+      cordSway: sceneState.cordSway,
+      cordHoverGlow: sceneState.cordHoverGlow,
+      lampGlow: glow,
+    });
     notifyStateIfChanged(false);
   };
 
@@ -328,13 +296,13 @@ export function mountCatChaseStage(
     renderer.render(scene, camera);
   };
 
-  // Initial dusk frame (lamp OFF, tabby sleeping in corner cat bed, blue cat crouching in midground)
-  updateCamera(1);
+  // Initial quiet dusk frame
+  updateCamera();
   syncSceneActors(0.016);
   notifyStateIfChanged(true);
   renderer.render(scene, camera);
 
-  // --- Pointer Interaction: Pull-Cord Hover/Drag/Click, Head-Scratch ("挠头"), & Tabby Drag ---
+  // --- Pointer Interaction on Canvas: Lamp Shade Click, Head-Scratch ("挠头"), & Tabby Drag ---
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -342,16 +310,12 @@ export function mountCatChaseStage(
   const scratchPosVec = new THREE.Vector3();
 
   let activePointerId: number | null = null;
-  let pullingCord = false;
   let pressedLampShade = false;
   let pressedCatId: "tabby" | "blue" | null = null;
   let pressedZone: "head" | "body" | null = null;
   let pressedSofa = false;
   let draggingTabby = false;
-  let draggingCamera = false;
   let pointerMoved = 0;
-  let startPointerX = 0;
-  let startPointerY = 0;
   let lastPointerX = 0;
   let lastPointerY = 0;
   let dragOffsetX = 0;
@@ -366,8 +330,6 @@ export function mountCatChaseStage(
     if (rect.width <= 0 || rect.height <= 0) return false;
     pointerNdc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    hoverX = pointerNdc.x;
-    hoverY = pointerNdc.y;
     raycaster.setFromCamera(pointerNdc, camera);
     return true;
   };
@@ -398,7 +360,6 @@ export function mountCatChaseStage(
 
   const headTargets = [blueCatActor.headHitTarget, tabbyActor.headHitTarget];
   const allTargets = [
-    lampActor.cordHitTarget,
     lampActor.lampHitTarget,
     ...headTargets,
     blueCatActor.bodyHitTarget,
@@ -411,17 +372,13 @@ export function mountCatChaseStage(
 
     activePointerId = event.pointerId;
     pointerMoved = 0;
-    startPointerX = event.clientX;
-    startPointerY = event.clientY;
     lastPointerX = event.clientX;
     lastPointerY = event.clientY;
-    pullingCord = false;
     pressedLampShade = false;
     pressedCatId = null;
     pressedZone = null;
     pressedSofa = false;
     draggingTabby = false;
-    draggingCamera = false;
 
     const hits = raycaster.intersectObjects(allTargets, false);
     const visibleHit = hits.find((h) => h.object.visible);
@@ -432,18 +389,9 @@ export function mountCatChaseStage(
       | "blue"
       | "sofa"
       | undefined;
-    const zone = first?.userData?.zone as
-      | "cord"
-      | "shade"
-      | "head"
-      | "body"
-      | undefined;
+    const zone = first?.userData?.zone as "shade" | "head" | "body" | undefined;
 
-    if (actorId === "lamp" && zone === "cord") {
-      pullingCord = true;
-      beginCordPull(sceneState);
-      canvas.style.cursor = "grabbing";
-    } else if (actorId === "lamp" && zone === "shade") {
+    if (actorId === "lamp") {
       pressedLampShade = true;
       canvas.style.cursor = "pointer";
     } else if (actorId === "blue") {
@@ -462,8 +410,6 @@ export function mountCatChaseStage(
       }
     } else if (actorId === "sofa") {
       pressedSofa = true;
-    } else {
-      draggingCamera = true;
     }
 
     try {
@@ -485,13 +431,11 @@ export function mountCatChaseStage(
       lastHoverY = event.clientY;
 
       const lampHits = raycaster.intersectObjects(
-        [lampActor.cordHitTarget, lampActor.lampHitTarget],
+        [lampActor.lampHitTarget],
         false,
       );
-      const hitCord = lampHits[0]?.object.userData?.zone === "cord";
-      setCordHovered(sceneState, hitCord);
       if (lampHits.length > 0) {
-        canvas.style.cursor = hitCord ? "grab" : "pointer";
+        canvas.style.cursor = "pointer";
         return;
       }
 
@@ -542,18 +486,6 @@ export function mountCatChaseStage(
     lastPointerY = event.clientY;
     pointerMoved += Math.hypot(dx, dy);
 
-    if (pullingCord) {
-      const totalDy = event.clientY - startPointerY;
-      const totalDx = event.clientX - startPointerX;
-      const pullNorm = Math.max(0, totalDy / 72);
-      const lateralSway = THREE.MathUtils.clamp(totalDx / 180, -0.32, 0.32);
-      updateCordDrag(sceneState, pullNorm, lateralSway, reducedMotion);
-      if (paused) {
-        renderSingleFrame();
-      }
-      return;
-    }
-
     if (pressedCatId === "tabby" && sceneState.tabbyPhase === "awake") {
       if (!draggingTabby && pointerMoved >= 7) {
         draggingTabby = true;
@@ -577,33 +509,13 @@ export function mountCatChaseStage(
           renderSingleFrame();
         }
       }
-    } else if (draggingCamera) {
-      targetAzimuth = THREE.MathUtils.clamp(
-        targetAzimuth - dx * 0.0024,
-        -0.32,
-        0.32,
-      );
-      targetElevation = THREE.MathUtils.clamp(
-        targetElevation + dy * 0.0018,
-        0.14,
-        0.4,
-      );
-      if (paused) {
-        renderSingleFrame();
-      }
     }
   };
 
   const finishPointer = (event: PointerEvent): void => {
     if (event.pointerId !== activePointerId) return;
 
-    if (pullingCord) {
-      const wasQuickClick = pointerMoved < 10 && !sceneState.toggledDuringDrag;
-      endCordPull(sceneState);
-      if (wasQuickClick) {
-        triggerQuickCordPull(sceneState, reducedMotion);
-      }
-    } else if (pressedLampShade && pointerMoved < 10) {
+    if (pressedLampShade && pointerMoved < 10) {
       triggerQuickCordPull(sceneState, reducedMotion);
     } else if (pressedCatId === "blue" && pointerMoved < 10) {
       emitHeadScratch("blue", true);
@@ -648,13 +560,11 @@ export function mountCatChaseStage(
     }
 
     activePointerId = null;
-    pullingCord = false;
     pressedLampShade = false;
     pressedCatId = null;
     pressedZone = null;
     pressedSofa = false;
     draggingTabby = false;
-    draggingCamera = false;
     canvas.style.cursor = "default";
     if (paused) {
       renderSingleFrame();
@@ -662,10 +572,7 @@ export function mountCatChaseStage(
   };
 
   const onPointerLeave = (): void => {
-    hoverX = 0;
-    hoverY = 0;
     hoverRubDistance = 0;
-    setCordHovered(sceneState, false);
   };
 
   canvas.addEventListener("pointerdown", onPointerDown);
@@ -684,6 +591,11 @@ export function mountCatChaseStage(
     renderer.setSize(width, height, false);
 
     placement = computeLoungePlacement(camera.aspect);
+    roomAtmosphere.setRugPosition(
+      placement.rug.x,
+      placement.rug.z,
+      placement.rug.scale,
+    );
     sofaActor.setTargetPosition(placement.sofa.x, 0, placement.sofa.z, true);
     lampActor.setPlacement(
       placement.lamp.x,
@@ -779,6 +691,36 @@ export function mountCatChaseStage(
       }
     },
 
+    beginCordDrag(): void {
+      if (disposed) return;
+      beginCordPull(sceneState);
+    },
+
+    moveCordDrag(pullNorm: number, lateralSway: number): void {
+      if (disposed) return;
+      updateCordDrag(sceneState, pullNorm, lateralSway, reducedMotion);
+      if (paused) {
+        renderSingleFrame();
+      }
+    },
+
+    endCordDrag(wasQuickClick: boolean): void {
+      if (disposed) return;
+      const toggled = sceneState.toggledDuringDrag;
+      endCordPull(sceneState);
+      if (wasQuickClick && !toggled) {
+        triggerQuickCordPull(sceneState, reducedMotion);
+      }
+      if (paused) {
+        renderSingleFrame();
+      }
+    },
+
+    setCordHover(hovered: boolean): void {
+      if (disposed) return;
+      setCordHovered(sceneState, hovered);
+    },
+
     setPaused(nextPaused: boolean): void {
       if (disposed) return;
       paused = nextPaused;
@@ -815,7 +757,6 @@ export function mountCatChaseStage(
       tabbyStripTex.dispose();
       lampTex.dispose();
       blueMotionTex.dispose();
-      blueLookUpTex.dispose();
       renderer.dispose();
       canvas.remove();
     },

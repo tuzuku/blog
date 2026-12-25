@@ -2,40 +2,41 @@ import type { ThemeMode } from "../../scripts/theme";
 import type { GhibliPaperPalette } from "./types";
 
 /**
- * Calibrated for the healing dusk-to-lamplight mood:
- * - Dusk standby (lamp OFF): tranquil, dim twilight slate-indigo indoor palette ("昏暗、静谧的黄昏室内色调")
- * - Lit room (lamp ON): warm pale-yellow healing glow with soft shadows ("温暖的浅黄色灯光（暖光光晕、柔和阴影）")
+ * Restrained, healing dusk-to-localized-warm-lamp palettes:
+ * - Dusk standby (lamp OFF): dim quiet twilight with low-saturation window dusk-blue light
+ * - Lit room (lamp ON): soft, low-brightness faint warm-yellow lamp halo (zero overexposure),
+ *   keeping comfortable dark shadows around the room perimeter!
  */
 export const PAPER_LIGHT_PALETTE: GhibliPaperPalette = {
   isDark: false,
-  spriteTint: "#fff9ec",
-  dimSpriteTint: "#747284",
-  warmLampTint: "#fbe19c",
-  shadowColor: "#281b0e",
-  shadowOpacity: 0.24,
-  roomDarkOuter: "#171822",
-  roomDarkInner: "#2c2b38",
-  roomDuskAccent: "#3f384a",
-  roomWarmOuter: "#362818",
-  roomWarmInner: "#997845",
-  lampGlowColor: "#f7d582",
-  lampCoreColor: "#fff5cc",
+  spriteTint: "#f5e9d4",
+  dimSpriteTint: "#6c788a",
+  warmLampTint: "#d9b06c",
+  shadowColor: "#14100b",
+  shadowOpacity: 0.28,
+  roomDarkOuter: "#131721",
+  roomDarkInner: "#212938",
+  roomDuskAccent: "#36465f",
+  roomWarmOuter: "#161519",
+  roomWarmInner: "#4e3c24",
+  lampGlowColor: "#d6a95c",
+  lampCoreColor: "#f0d394",
 };
 
 export const PAPER_DARK_PALETTE: GhibliPaperPalette = {
   isDark: true,
-  spriteTint: "#f8efd9",
-  dimSpriteTint: "#616072",
-  warmLampTint: "#f2ce78",
-  shadowColor: "#110a04",
-  shadowOpacity: 0.42,
-  roomDarkOuter: "#0f1018",
-  roomDarkInner: "#1e1e29",
-  roomDuskAccent: "#2c2736",
-  roomWarmOuter: "#21170c",
-  roomWarmInner: "#75582c",
-  lampGlowColor: "#ebc267",
-  lampCoreColor: "#ffebad",
+  spriteTint: "#eee0c8",
+  dimSpriteTint: "#5a6678",
+  warmLampTint: "#cda15b",
+  shadowColor: "#0a0805",
+  shadowOpacity: 0.44,
+  roomDarkOuter: "#0d1018",
+  roomDarkInner: "#19202e",
+  roomDuskAccent: "#2b394f",
+  roomWarmOuter: "#100f13",
+  roomWarmInner: "#3f301c",
+  lampGlowColor: "#c89a4e",
+  lampCoreColor: "#e6c684",
 };
 
 export function getGhibliPalette(theme: ThemeMode): GhibliPaperPalette {

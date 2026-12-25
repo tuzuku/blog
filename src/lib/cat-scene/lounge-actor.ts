@@ -156,11 +156,12 @@ export function createLoungeActor(config: LoungeActorConfig): LoungeActor {
         vec4 tex = texture2D(uMap, vUv);
         if (tex.a < 0.05) discard;
 
-        // Dim entry state ("一进来是偏暗的") vs cozy warm amber tungsten glow ("暗黄色灯光")
-        vec3 dimCol = tex.rgb * uDimTint * 0.62 + vec3(uLift * 0.35);
-        float rightWarmRim = smoothstep(0.2, 0.95, vUv.x) * smoothstep(0.15, 0.95, vUv.y);
-        vec3 litCol = tex.rgb * uTint * vec3(1.02, 0.89, 0.69) + vec3(uLift * 0.72, uLift * 0.62, uLift * 0.42);
-        litCol += tex.rgb * uWarmKey * rightWarmRim * 0.16;
+        // Dusk twilight-blue dimness -> soft localized right-side warm key light with cozy left shadow
+        vec3 dimCol = tex.rgb * uDimTint * 0.56 + vec3(uLift * 0.32);
+        float rightWarmRim = smoothstep(0.18, 0.95, vUv.x) * smoothstep(0.1, 0.95, vUv.y);
+        vec3 litCol = tex.rgb * uTint * mix(vec3(0.68, 0.62, 0.56), vec3(0.95, 0.84, 0.66), rightWarmRim)
+          + vec3(uLift * 0.55, uLift * 0.48, uLift * 0.36);
+        litCol += tex.rgb * uWarmKey * rightWarmRim * 0.14;
 
         vec3 col = mix(dimCol, litCol, clamp(uLampGlow, 0.0, 1.0));
 

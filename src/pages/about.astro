@@ -1,17 +1,13 @@
 ---
 import CatChaseStage from '../components/CatChaseStage.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { loadSiteConfig } from '../lib/site-config';
-
-const siteConfig = loadSiteConfig();
 ---
 
 <BaseLayout
   title="关于"
-  description="静谧黄昏里的一盏复古台灯、猫窝里熟睡的美短与中景的蓝猫——下拉拉绳开灯，迎接暖黄灯光与两只小猫。"
-  fullBleed={true}
-  hideFooter={true}
+  description="画中画里的黄昏小屋：轻拉复古台灯拉绳，点亮柔和暖黄微光，看美短伸懒腰与蓝猫迈着小碎步走来。"
+  mainClass="max-w-[60rem]"
 >
   <h1 class="sr-only">关于</h1>
-  <CatChaseStage siteConfig={siteConfig} />
+  <CatChaseStage />
 </BaseLayout>

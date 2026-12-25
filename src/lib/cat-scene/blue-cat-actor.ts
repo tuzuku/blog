@@ -5,7 +5,6 @@ import type { GhibliPaperPalette } from "./types";
 
 export interface BlueCatActorConfig {
   motionStripTexture: THREE.Texture;
-  lookUpTexture: THREE.Texture;
   palette: GhibliPaperPalette;
 }
 
@@ -38,26 +37,24 @@ interface ArrivalPuff {
   active: boolean;
 }
 
-// Exact cell aspect from blue-motion-strip.webp (400x440 per cell) & blue-lookup.webp (400x440)
+// Cell aspect from blue-motion-strip.webp (400x440 per cell)
 const BLUE_WIDTH = 1.24;
 const BLUE_HEIGHT = 1.36;
 
 /**
- * British Shorthair charcoal-blue cat ("蓝猫"):
- * - Dusk standby: quietly crouching in the midground ("房间中景处蹲着一只蓝猫")
- * - On lamp switch: instantly shoots tail straight up ("兴奋地竖起尾巴") and bounds straight
- *   toward the foreground viewer across 4 lively front-running frames!
- * - Arrival: skids gently to a stop at the bottom foreground ("停在画面下方好奇地抬头看向用户"),
- *   breathing softly with curious head-tilt and head-scratch ("挠头") purr hearts!
+ * Chubby grey-blue British Shorthair cat ("圆润蓝猫"):
+ * - Uses ONE cohesive sprite sheet throughout (crouch -> tail-up -> light alternating trots -> seated curious lookup),
+ *   guaranteeing 100% consistent round cheeks, smooth grey-blue short fur, and Studio Ghibli linework!
+ * - Subtle localized vertex head-tilt & tail-tip sway when seated in mid-foreground looking up at the camera.
  */
 export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
-  const { motionStripTexture, lookUpTexture, palette } = config;
+  const { motionStripTexture, palette } = config;
 
   const root = new THREE.Group();
   root.name = "blue-cat-runner";
 
   const shadowTex = createSoftShadowTexture();
-  const shadowGeo = new THREE.PlaneGeometry(BLUE_WIDTH * 0.9, 0.7);
+  const shadowGeo = new THREE.PlaneGeometry(BLUE_WIDTH * 0.88, 0.68);
   const shadowMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
     color: palette.shadowColor,
@@ -71,7 +68,7 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
   shadowMesh.renderOrder = 6;
   root.add(shadowMesh);
 
-  const spriteGeo = new THREE.PlaneGeometry(BLUE_WIDTH, BLUE_HEIGHT, 14, 14);
+  const spriteGeo = new THREE.PlaneGeometry(BLUE_WIDTH, BLUE_HEIGHT, 16, 16);
   spriteGeo.translate(0, BLUE_HEIGHT * 0.47, 0);
 
   const spriteMat = new THREE.ShaderMaterial({
@@ -80,23 +77,25 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
     side: THREE.DoubleSide,
     uniforms: {
       uMotionMap: { value: motionStripTexture },
-      uLookUpMap: { value: lookUpTexture },
       uFrameIndex: { value: 0 },
-      uUseLookUp: { value: 0 },
       uLampGlow: { value: 0 },
-      uDepthLit: { value: 0.5 },
+      uDepthLit: { value: 0.72 },
       uEyeGlint: { value: 0 },
-      uLift: { value: palette.isDark ? 0.055 : 0.02 },
+      uLift: { value: palette.isDark ? 0.045 : 0.02 },
       uDimTint: { value: new THREE.Color(palette.dimSpriteTint) },
       uWarmTint: { value: new THREE.Color(palette.spriteTint) },
       uLampKeyColor: { value: new THREE.Color(palette.warmLampTint) },
       uDeepFogColor: { value: new THREE.Color(palette.roomDarkInner) },
       uBreath: { value: 0 },
+      uCuriousTilt: { value: 0 },
+      uTailSway: { value: 0 },
       uScratch: { value: 0 },
       uScratchWave: { value: 0 },
     },
     vertexShader: /* glsl */ `
       uniform float uBreath;
+      uniform float uCuriousTilt;
+      uniform float uTailSway;
       uniform float uScratch;
       uniform float uScratchWave;
       varying vec2 vUv;
@@ -105,26 +104,41 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
         vUv = uv;
         vec3 pos = position;
 
-        // Soft belly/chest breathing once arrived close up
-        vec2 db = uv - vec2(0.5, 0.36);
-        float breathMask = exp(-dot(db, db) * 13.0);
+        // Soft belly/chest breathing
+        vec2 db = uv - vec2(0.5, 0.32);
+        float breathMask = exp(-dot(db, db) * 14.0);
         pos.y += breathMask * uBreath;
-        pos.z += breathMask * uBreath * 0.4;
+        pos.z += breathMask * uBreath * 0.35;
+
+        // Gentle curious head tilt & slight chin lift looking up at the camera when seated!
+        // Head center in Frame 1 is around uv (0.50, 0.48), upright tail tip above uv.y > 0.64
+        vec2 headPivot = vec2(0.50, 0.45);
+        vec2 dhTilt = uv - headPivot;
+        float headRegion = exp(-dot(dhTilt, dhTilt) * 18.0) * smoothstep(0.72, 0.56, uv.y);
+        if (abs(uCuriousTilt) > 0.001) {
+          float c = cos(uCuriousTilt);
+          float s = sin(uCuriousTilt);
+          vec2 localH = vec2(pos.x, pos.y - 0.62);
+          vec2 rotatedH = vec2(localH.x * c - localH.y * s, localH.x * s + localH.y * c);
+          pos.xy = mix(pos.xy, vec2(rotatedH.x, rotatedH.y + 0.64), headRegion * 0.85);
+        }
+
+        // Gentle happy upright tail tip sway above the ears (uv.y > 0.62)
+        float tailMask = smoothstep(0.58, 0.88, uv.y) * exp(-pow((uv.x - 0.5) * 4.5, 2.0));
+        pos.x += tailMask * uTailSway * 0.045;
 
         // Joyful head-scratch ("挠头") cheek-rub wiggle
-        vec2 dh = uv - vec2(0.49, 0.72);
-        float headMask = exp(-dot(dh, dh) * 11.0);
-        pos.x += headMask * sin(uScratchWave) * 0.034 * uScratch;
-        pos.y -= headMask * (0.022 + 0.012 * cos(uScratchWave * 1.4)) * uScratch;
+        vec2 dh = uv - vec2(0.50, 0.48);
+        float headMask = exp(-dot(dh, dh) * 16.0);
+        pos.x += headMask * sin(uScratchWave) * 0.032 * uScratch;
+        pos.y -= headMask * (0.02 + 0.01 * cos(uScratchWave * 1.4)) * uScratch;
 
         gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMotionMap;
-      uniform sampler2D uLookUpMap;
       uniform float uFrameIndex;
-      uniform float uUseLookUp;
       uniform float uLampGlow;
       uniform float uDepthLit;
       uniform float uEyeGlint;
@@ -137,40 +151,33 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
       varying vec2 vUv;
 
       void main() {
-        vec4 tex;
-        if (uUseLookUp > 0.5) {
-          tex = texture2D(uLookUpMap, vUv);
-        } else {
-          // 5 equal horizontal cells in blue-motion-strip.webp (0.2 width each)
-          float clampedU = clamp(vUv.x, 0.002, 0.998);
-          vec2 stripUv = vec2((uFrameIndex + clampedU) * 0.2, vUv.y);
-          tex = texture2D(uMotionMap, stripUv);
-        }
+        // 5 equal horizontal cells in blue-motion-strip.webp (0.2 width each)
+        float clampedU = clamp(vUv.x, 0.002, 0.998);
+        vec2 stripUv = vec2((uFrameIndex + clampedU) * 0.2, vUv.y);
+        vec4 tex = texture2D(uMotionMap, stripUv);
 
         if (tex.a < 0.05) discard;
 
-        // Plush charcoal-blue fur lifts gently so details read clearly both in dusk & pale-yellow lamplight
-        vec3 dimCol = tex.rgb * uDimTint * 0.78 + vec3(uLift * 0.45);
-        float rightWarmKey = smoothstep(0.14, 0.92, vUv.x) * smoothstep(0.12, 0.95, vUv.y);
-        vec3 litCol = tex.rgb * uWarmTint * vec3(1.06, 0.98, 0.84) + vec3(uLift * 0.8, uLift * 0.74, uLift * 0.62);
-        litCol += tex.rgb * uLampKeyColor * rightWarmKey * 0.22;
+        // Dusk twilight-blue dimness -> gentle localized warm-yellow rim light (zero washout!)
+        vec3 dimCol = tex.rgb * uDimTint * 0.74 + vec3(uLift * 0.45);
+        float rightWarmKey = smoothstep(0.18, 0.95, vUv.x) * smoothstep(0.12, 0.92, vUv.y);
+        vec3 litCol = tex.rgb * uWarmTint * vec3(0.95, 0.90, 0.80) + vec3(uLift * 0.65, uLift * 0.6, uLift * 0.52);
+        litCol += tex.rgb * uLampKeyColor * rightWarmKey * 0.16;
 
         vec3 baseCol = mix(dimCol, litCol, clamp(uLampGlow, 0.0, 1.0));
+        vec3 col = mix(uDeepFogColor * 0.82, baseCol, clamp(uDepthLit, 0.62, 1.0));
 
-        // Subtle atmospheric depth separation between midground crouch and foreground close-up
-        vec3 col = mix(uDeepFogColor * 0.85, baseCol, clamp(uDepthLit, 0.45, 1.0));
-
-        // Subtle copper-amber dusk eye highlight while quietly crouching in the midground
+        // Subtle warm twilight reflection in copper eyes while crouched in dusk
         if (uEyeGlint > 0.01) {
           float leftEye = exp(-dot(vUv - vec2(0.415, 0.41), vUv - vec2(0.415, 0.41)) * 1800.0);
           float rightEye = exp(-dot(vUv - vec2(0.545, 0.41), vUv - vec2(0.545, 0.41)) * 1800.0);
-          col += vec3(1.0, 0.76, 0.34) * (leftEye + rightEye) * uEyeGlint * 0.36;
+          col += vec3(0.95, 0.74, 0.36) * (leftEye + rightEye) * uEyeGlint * 0.32;
         }
 
-        // Cozy warm cheek blush when enjoying head scratches!
-        vec2 dh = vUv - vec2(0.48, 0.64);
-        float blush = exp(-dot(dh, dh) * 32.0) * uScratch * 0.17;
-        col = mix(col, col + vec3(0.45, 0.16, 0.12), blush);
+        // Cozy rosy cheek blush when enjoying head scratches!
+        vec2 dh = vUv - vec2(0.50, 0.44);
+        float blush = exp(-dot(dh, dh) * 34.0) * uScratch * 0.16;
+        col = mix(col, col + vec3(0.42, 0.15, 0.11), blush);
 
         gl_FragColor = vec4(col, tex.a);
         #include <colorspace_fragment>
@@ -189,33 +196,33 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
   });
 
   const bodyHitGeo = new THREE.PlaneGeometry(
-    BLUE_WIDTH * 0.82,
-    BLUE_HEIGHT * 0.86,
+    BLUE_WIDTH * 0.78,
+    BLUE_HEIGHT * 0.72,
   );
-  bodyHitGeo.translate(0, BLUE_HEIGHT * 0.46, 0.02);
+  bodyHitGeo.translate(0, BLUE_HEIGHT * 0.36, 0.02);
   const bodyHitTarget = new THREE.Mesh(bodyHitGeo, hitMat);
   bodyHitTarget.userData = { actorId: "blue", zone: "body" };
   pivot.add(bodyHitTarget);
 
-  const headHitGeo = new THREE.PlaneGeometry(0.78, 0.6);
-  headHitGeo.translate(0, BLUE_HEIGHT * 0.72, 0.05);
+  const headHitGeo = new THREE.PlaneGeometry(0.72, 0.52);
+  headHitGeo.translate(0, BLUE_HEIGHT * 0.5, 0.05);
   const headHitTarget = new THREE.Mesh(headHitGeo, hitMat);
   headHitTarget.userData = { actorId: "blue", zone: "head" };
   pivot.add(headHitTarget);
 
   root.add(pivot);
 
-  // Soft warm landing dust puffs when the blue cat stops in front of you
+  // Tiny soft landing dust puffs when settling into mid-foreground sit
   const puffTex = createWarmGlowTexture();
-  const puffGeo = new THREE.PlaneGeometry(0.32, 0.32);
+  const puffGeo = new THREE.PlaneGeometry(0.24, 0.24);
   const puffGroup = new THREE.Group();
   const puffMaterials: THREE.MeshBasicMaterial[] = [];
   const puffs: ArrivalPuff[] = [];
 
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 4; i += 1) {
     const pMat = new THREE.MeshBasicMaterial({
       map: puffTex,
-      color: "#fbe4a6",
+      color: "#e6cf9e",
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -227,7 +234,7 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
     puffs.push({
       mesh,
       age: 0,
-      life: 0.52,
+      life: 0.45,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -236,9 +243,9 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
   }
   root.add(puffGroup);
 
-  let curX = 0.18;
+  let curX = 1.02;
   let curY = 0;
-  let curZ = -5.2;
+  let curZ = -1.95;
   let scratchEnergy = 0;
   let scratchPhase = 0;
   let nudgeTimer = 0;
@@ -250,7 +257,7 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
     headHitTarget,
 
     getHeadWorldPosition(out: THREE.Vector3): THREE.Vector3 {
-      return out.set(curX, curY + BLUE_HEIGHT * 0.79, curZ + 0.08);
+      return out.set(curX, curY + BLUE_HEIGHT * 0.62, curZ + 0.08);
     },
 
     triggerHeadScratch(boost = 0.95): void {
@@ -258,7 +265,7 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
     },
 
     nudge(): void {
-      nudgeTimer = 0.55;
+      nudgeTimer = 0.52;
     },
 
     spawnArrivalPuff(): void {
@@ -266,15 +273,14 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
         const p = puffs[i];
         if (!p) continue;
         const side = i % 2 === 0 ? -1 : 1;
-        const spread = 0.24 + Math.floor(i / 2) * 0.15;
         p.active = true;
         p.age = 0;
-        p.life = 0.46 + (i % 3) * 0.11;
-        p.vx = side * (0.4 + (i % 3) * 0.14);
-        p.vy = 0.16 + (i % 2) * 0.1;
-        p.vz = 0.12;
-        p.mesh.position.set(side * spread * 0.55, 0.08, 0.06);
-        p.mesh.scale.setScalar(0.35);
+        p.life = 0.4 + (i % 2) * 0.1;
+        p.vx = side * (0.28 + (i % 2) * 0.12);
+        p.vy = 0.12 + (i % 2) * 0.06;
+        p.vz = 0.08;
+        p.mesh.position.set(side * 0.18, 0.06, 0.06);
+        p.mesh.scale.setScalar(0.32);
         p.mesh.visible = true;
       }
     },
@@ -307,17 +313,17 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
       bodyHitTarget.visible = interactive;
       headHitTarget.visible = interactive;
 
-      const airShrink = Math.max(0.55, 1 - curY * 1.15);
+      const airShrink = Math.max(0.75, 1 - curY * 1.4);
       shadowMesh.scale.set(airShrink, airShrink, 1);
       shadowMat.opacity =
-        activeShadowOpacity *
-        airShrink *
-        (0.42 + lampGlow * 0.58) *
-        (0.45 + pose.depthLit * 0.55);
+        activeShadowOpacity * airShrink * (0.55 + lampGlow * 0.45);
 
       const breathWave = pose.useLookUpSprite
-        ? Math.sin(timeSec * 1.85 + 0.8) * 0.018
-        : Math.sin(timeSec * 1.35) * 0.01;
+        ? Math.sin(timeSec * 1.65 + 0.8) * 0.015
+        : Math.sin(timeSec * 1.3) * 0.009;
+      const tailSway = pose.useLookUpSprite
+        ? Math.sin(timeSec * 1.9) * 0.65
+        : Math.sin(timeSec * 4.5) * 0.35;
 
       if (scratchEnergy > 0.002) {
         scratchPhase += dt * 11.5;
@@ -332,17 +338,17 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
 
       if (nudgeTimer > 0) {
         nudgeTimer = Math.max(0, nudgeTimer - dt);
-        const np = 1 - nudgeTimer / 0.55;
+        const np = 1 - nudgeTimer / 0.52;
         const squish =
-          Math.sin(np * Math.PI * 2.5) * Math.exp(-np * 4.2) * 0.065;
+          Math.sin(np * Math.PI * 2.4) * Math.exp(-np * 4.2) * 0.055;
         sx *= 1 + squish;
         sy *= 1 - squish;
       }
 
       if (scratchEnergy > 0) {
-        sx += scratchEnergy * 0.02;
-        sy -= scratchEnergy * 0.016;
-        tiltZ += Math.sin(scratchPhase * 0.65) * 0.036 * scratchEnergy;
+        sx += scratchEnergy * 0.018;
+        sy -= scratchEnergy * 0.014;
+        tiltZ += Math.sin(scratchPhase * 0.65) * 0.032 * scratchEnergy;
       }
 
       pivot.scale.set(sx, sy, 1);
@@ -350,9 +356,6 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
 
       if (spriteMat.uniforms.uFrameIndex) {
         spriteMat.uniforms.uFrameIndex.value = pose.frameIndex;
-      }
-      if (spriteMat.uniforms.uUseLookUp) {
-        spriteMat.uniforms.uUseLookUp.value = pose.useLookUpSprite ? 1 : 0;
       }
       if (spriteMat.uniforms.uLampGlow) {
         spriteMat.uniforms.uLampGlow.value = lampGlow;
@@ -365,6 +368,12 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
       }
       if (spriteMat.uniforms.uBreath) {
         spriteMat.uniforms.uBreath.value = breathWave;
+      }
+      if (spriteMat.uniforms.uCuriousTilt) {
+        spriteMat.uniforms.uCuriousTilt.value = pose.curiousTilt;
+      }
+      if (spriteMat.uniforms.uTailSway) {
+        spriteMat.uniforms.uTailSway.value = tailSway;
       }
       if (spriteMat.uniforms.uScratch) {
         spriteMat.uniforms.uScratch.value = scratchEnergy;
@@ -386,9 +395,9 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
         p.mesh.position.y += p.vy * dt * (1 - t * 0.4);
         p.mesh.position.z += p.vz * dt;
         p.mesh.quaternion.copy(camera.quaternion);
-        p.mesh.scale.setScalar(0.35 + t * 0.82);
+        p.mesh.scale.setScalar(0.32 + t * 0.65);
         const mat = p.mesh.material as THREE.MeshBasicMaterial;
-        mat.opacity = (1 - t) * (1 - t) * 0.42 * (0.4 + lampGlow * 0.6);
+        mat.opacity = (1 - t) * (1 - t) * 0.24 * (0.4 + lampGlow * 0.6);
       }
     },
 
@@ -408,7 +417,7 @@ export function createBlueCatActor(config: BlueCatActorConfig): BlueCatActor {
         nextPalette.roomDarkInner,
       );
       if (spriteMat.uniforms.uLift) {
-        spriteMat.uniforms.uLift.value = nextPalette.isDark ? 0.055 : 0.02;
+        spriteMat.uniforms.uLift.value = nextPalette.isDark ? 0.045 : 0.02;
       }
     },
 

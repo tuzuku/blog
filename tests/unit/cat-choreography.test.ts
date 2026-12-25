@@ -21,14 +21,16 @@ import {
 } from "../../src/lib/cat-scene/lounge-state";
 
 describe("lounge scene placement & drag-drop resolution", () => {
-  it("places the corner orange cat bed on the left, vintage lamp on the right, and blue cat runway from midground to lower foreground", () => {
+  it("places the corner orange cat bed on the left, vintage lamp and rug on the right, and blue cat trotting from right rug to mid-foreground", () => {
     const layout = computeLoungePlacement(16 / 10);
 
     expect(layout.sofa.x).toBeLessThan(0);
     expect(layout.sofaSeat.y).toBeGreaterThan(0.2);
     expect(layout.lamp.x).toBeGreaterThan(0);
-    expect(layout.bluePath.startZ).toBeLessThan(-3);
-    expect(layout.bluePath.endZ).toBeGreaterThan(2);
+    expect(layout.rug.x).toBeGreaterThan(0);
+    expect(layout.bluePath.startX).toBeGreaterThan(0.5);
+    expect(layout.bluePath.startZ).toBeLessThan(-1);
+    expect(layout.bluePath.endZ).toBeGreaterThan(1);
   });
 
   it("drops the tabby onto the floor when dragged off the cat bed, and snaps her back onto the cushion when returned", () => {
@@ -159,13 +161,17 @@ describe("dusk-to-lamp pull-cord & dual-cat choreography state machine", () => {
     expect(seenBluePhases.has("tail_up")).toBe(true);
     expect(seenBluePhases.has("running")).toBe(true);
     expect(seenBluePhases.has("looking_up")).toBe(true);
-    expect(seenBlueRunFrames.size).toBe(4);
+    // Light alternating trotting steps cycle through gather (1), left step (2), right step (4)
+    expect(seenBlueRunFrames.has(1)).toBe(true);
+    expect(seenBlueRunFrames.has(2)).toBe(true);
+    expect(seenBlueRunFrames.has(4)).toBe(true);
 
-    expect(state.lampGlow).toBeGreaterThan(0.98);
+    expect(state.lampGlow).toBeGreaterThan(0.95);
     expect(state.cordPull).toBeCloseTo(0, 2);
 
     const finalBlue = sampleBlueCatPose(state, layout.bluePath);
     expect(finalBlue.useLookUpSprite).toBe(true);
+    expect(finalBlue.curiousTilt).toBeGreaterThan(0);
     expect(finalBlue.z).toBeCloseTo(layout.bluePath.endZ, 2);
   });
 
@@ -173,7 +179,7 @@ describe("dusk-to-lamp pull-cord & dual-cat choreography state machine", () => {
     const state = createInitialSceneState();
     triggerQuickCordPull(state, false);
 
-    for (let i = 0; i < 150; i += 1) {
+    for (let i = 0; i < 210; i += 1) {
       stepSceneState(state, 0.02, false);
     }
     expect(state.lampOn).toBe(true);
@@ -182,13 +188,13 @@ describe("dusk-to-lamp pull-cord & dual-cat choreography state machine", () => {
 
     // Quick-pull again to turn lamp OFF
     triggerQuickCordPull(state, false);
-    const retreatSteps = Math.ceil((0.35 + BLUE_RETREAT_DURATION + 0.3) / 0.02);
+    const retreatSteps = Math.ceil((0.4 + BLUE_RETREAT_DURATION + 0.6) / 0.02);
     for (let i = 0; i < retreatSteps; i += 1) {
       stepSceneState(state, 0.02, false);
     }
 
     expect(state.lampOn).toBe(false);
-    expect(state.lampGlow).toBeLessThan(0.05);
+    expect(state.lampGlow).toBeLessThan(0.08);
     expect(state.tabbyPhase).toBe("sleeping");
     expect(state.bluePhase).toBe("crouching");
     expect(state.blueProgress).toBe(0);

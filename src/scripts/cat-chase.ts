@@ -1,6 +1,7 @@
 import type {
   CatStageHandle,
   CatStageStateSnapshot,
+  CordFrameSnapshot,
 } from "../lib/cat-scene/stage";
 import { getCurrentTheme } from "./theme";
 
@@ -33,10 +34,10 @@ export function initCatChase(): void {
   const pullTrigger = root.querySelector<HTMLButtonElement>(
     "[data-lamp-pull-trigger]",
   );
-  const aboutPanel = root.querySelector<HTMLElement>("[data-about-me-panel]");
-  const aboutLinks = root.querySelectorAll<HTMLAnchorElement>(
-    "[data-about-me-link]",
-  );
+  const cordOutline = root.querySelector<SVGPathElement>("[data-cord-outline]");
+  const cordRope = root.querySelector<SVGPathElement>("[data-cord-rope]");
+  const cordPendant = root.querySelector<SVGGElement>("[data-cord-pendant]");
+  const cordHalo = root.querySelector<SVGCircleElement>("[data-cord-halo]");
   if (!canvasHost) {
     return;
   }
@@ -45,33 +46,51 @@ export function initCatChase(): void {
   const { signal } = activeController;
   const currentGeneration = mountGeneration;
 
+  const REST_CORD_LEN = 116;
+  const MAX_EXTRA_PULL = 72;
+
+  const syncCordVisuals = (frame: CordFrameSnapshot): void => {
+    const length = REST_CORD_LEN + frame.cordPull * MAX_EXTRA_PULL;
+    const swayPx = Math.sin(frame.cordSway) * length * 0.72;
+    const tipX = 60 + swayPx;
+    const tipY = Math.max(72, Math.min(220, length));
+    const ctrlX = 60 + swayPx * 0.42;
+    const ctrlY = tipY * 0.54;
+    const pathD = `M 60 0 Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)}`;
+
+    cordOutline?.setAttribute("d", pathD);
+    cordRope?.setAttribute("d", pathD);
+
+    const rotDeg = ((frame.cordSway * 180) / Math.PI) * 0.72;
+    const pendantScale = 1 + frame.cordHoverGlow * 0.08;
+    cordPendant?.setAttribute(
+      "transform",
+      `translate(${tipX.toFixed(1)} ${tipY.toFixed(1)}) rotate(${rotDeg.toFixed(1)}) scale(${pendantScale.toFixed(3)})`,
+    );
+
+    if (cordHalo) {
+      cordHalo.setAttribute("cx", tipX.toFixed(1));
+      cordHalo.setAttribute("cy", (tipY + 15).toFixed(1));
+      const baseOpacity =
+        frame.lampGlow < 0.5 ? (1 - frame.lampGlow * 2) * 0.48 : 0.1;
+      const opacity = Math.min(0.85, baseOpacity + frame.cordHoverGlow * 0.34);
+      cordHalo.setAttribute("opacity", opacity.toFixed(2));
+      cordHalo.setAttribute("r", (32 + frame.cordHoverGlow * 8).toFixed(1));
+    }
+  };
+
   const syncStageSnapshot = (snapshot: CatStageStateSnapshot): void => {
     const isOn = snapshot.lampPhase === "on";
     root.dataset.lampState = snapshot.lampPhase;
     root.dataset.tabbyState = snapshot.tabbyPhase;
     root.dataset.blueState = snapshot.bluePhase;
 
-    const xPct = Math.min(86, Math.max(14, snapshot.cordTipScreenX * 100));
-    const yPct = Math.min(
-      84,
-      Math.max(20, (1 - snapshot.cordTipScreenY) * 100),
-    );
-    root.style.setProperty("--cord-x", `${xPct.toFixed(2)}%`);
-    root.style.setProperty("--cord-y", `${yPct.toFixed(2)}%`);
-
     if (pullTrigger) {
       pullTrigger.setAttribute("aria-pressed", String(isOn));
       pullTrigger.setAttribute(
         "aria-label",
-        isOn ? "拉下台灯拉绳关灯" : "拉下台灯拉绳开灯",
+        isOn ? "拉下复古台灯拉绳关灯" : "轻轻拉下复古台灯拉绳开灯",
       );
-    }
-
-    if (aboutPanel) {
-      aboutPanel.setAttribute("aria-hidden", String(!isOn));
-    }
-    for (const link of aboutLinks) {
-      link.tabIndex = isOn ? 0 : -1;
     }
   };
 
@@ -105,6 +124,7 @@ export function initCatChase(): void {
       initialTheme: getCurrentTheme(),
       reducedMotion,
       onStateChange: syncStageSnapshot,
+      onCordFrame: syncCordVisuals,
     });
 
     if (!handle) {
@@ -117,13 +137,98 @@ export function initCatChase(): void {
     root.dataset.catStageState = "ready";
     if (fallback) fallback.hidden = true;
 
-    pullTrigger?.addEventListener(
-      "click",
-      () => {
-        handle.pullLampCord();
-      },
-      { signal },
-    );
+    if (pullTrigger) {
+      let dragging = false;
+      let activeId: number | null = null;
+      let startX = 0;
+      let startY = 0;
+      let moved = 0;
+      let handledPointer = false;
+
+      pullTrigger.addEventListener(
+        "pointerenter",
+        () => {
+          handle.setCordHover(true);
+        },
+        { signal },
+      );
+
+      pullTrigger.addEventListener(
+        "pointerleave",
+        () => {
+          if (!dragging) handle.setCordHover(false);
+        },
+        { signal },
+      );
+
+      pullTrigger.addEventListener(
+        "pointerdown",
+        (event: PointerEvent) => {
+          if (event.button !== 0) return;
+          dragging = true;
+          activeId = event.pointerId;
+          startX = event.clientX;
+          startY = event.clientY;
+          moved = 0;
+          handledPointer = true;
+          pullTrigger.dataset.dragging = "true";
+          handle.setCordHover(true);
+          handle.beginCordDrag();
+          try {
+            pullTrigger.setPointerCapture(event.pointerId);
+          } catch {
+            // Ignore synthetic events
+          }
+        },
+        { signal },
+      );
+
+      pullTrigger.addEventListener(
+        "pointermove",
+        (event: PointerEvent) => {
+          if (!dragging || event.pointerId !== activeId) return;
+          const dx = event.clientX - startX;
+          const dy = event.clientY - startY;
+          moved = Math.max(moved, Math.hypot(dx, dy));
+          const pullNorm = Math.max(0, dy / 76);
+          const lateral = Math.max(-0.26, Math.min(0.26, dx / 180));
+          handle.moveCordDrag(pullNorm, lateral);
+        },
+        { signal },
+      );
+
+      const finishCordPointer = (event: PointerEvent): void => {
+        if (!dragging || event.pointerId !== activeId) return;
+        dragging = false;
+        activeId = null;
+        delete pullTrigger.dataset.dragging;
+        handle.endCordDrag(moved < 10);
+        try {
+          if (pullTrigger.hasPointerCapture(event.pointerId)) {
+            pullTrigger.releasePointerCapture(event.pointerId);
+          }
+        } catch {
+          // Ignore
+        }
+      };
+
+      pullTrigger.addEventListener("pointerup", finishCordPointer, { signal });
+      pullTrigger.addEventListener("pointercancel", finishCordPointer, {
+        signal,
+      });
+
+      pullTrigger.addEventListener(
+        "click",
+        () => {
+          if (handledPointer) {
+            handledPointer = false;
+            return;
+          }
+          handle.pullLampCord();
+        },
+        { signal },
+      );
+    }
 
     window.addEventListener(
       "theme:change",

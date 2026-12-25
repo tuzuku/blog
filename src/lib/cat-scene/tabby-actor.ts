@@ -188,11 +188,13 @@ export function createTabbyActor(config: TabbyActorConfig): TabbyActor {
 
         if (tex.a < 0.05) discard;
 
-        // Dusk standby -> warm pale-yellow lamplight from right-side table lamp
-        vec3 dimCol = tex.rgb * uDimTint * 0.64 + vec3(uLift * 0.35);
-        float rightWarmKey = smoothstep(0.18, 0.95, vUv.x) * smoothstep(0.1, 0.95, vUv.y);
-        vec3 litCol = tex.rgb * uTint * vec3(1.03, 0.95, 0.78) + vec3(uLift * 0.65, uLift * 0.58, uLift * 0.42);
-        litCol += tex.rgb * uWarmKey * rightWarmKey * 0.16;
+        // Dusk twilight-blue dimness -> gentle directional warm side-light from right lamp
+        // Left edge retains comfortable dark room shadow so lighting feels genuinely localized!
+        vec3 dimCol = tex.rgb * uDimTint * 0.6 + vec3(uLift * 0.35);
+        float rightWarmKey = smoothstep(0.18, 0.95, vUv.x) * smoothstep(0.08, 0.95, vUv.y);
+        vec3 litCol = tex.rgb * uTint * mix(vec3(0.70, 0.66, 0.62), vec3(0.96, 0.88, 0.72), rightWarmKey)
+          + vec3(uLift * 0.55, uLift * 0.5, uLift * 0.4);
+        litCol += tex.rgb * uWarmKey * rightWarmKey * 0.14;
 
         vec3 col = mix(dimCol, litCol, clamp(uLampGlow, 0.0, 1.0));
 
