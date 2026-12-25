@@ -1,70 +1,43 @@
 import type { ThemeMode } from "../../scripts/theme";
-import type { StagePalette } from "./types";
+import type { GhibliPaperPalette } from "./types";
 
-export const LIGHT_PALETTE: StagePalette = {
-  background: "#f7f5f1",
-  matFill: "#fcfbf9",
-  matRing: "#cbc6bc",
-  matAccent: "#9f4a2d",
-  inkOutline: "#2b2824",
-  sketchLine: "#3c3832",
-  shadowColor: "#3b352c",
-  shadowOpacity: 0.13,
-  ambientColor: "#fffaf2",
-  ambientIntensity: 1.55,
-  keyLightColor: "#fff8ee",
-  keyLightIntensity: 1.35,
-  rimLightColor: "#e8dfd2",
-  rimLightIntensity: 0.5,
-  blueCoat: "#738396",
-  blueCoatShade: "#5d6c7e",
-  blueCoatHighlight: "#8a99ab",
-  bicolorBlue: "#728397",
-  bicolorWhite: "#f4f0e8",
-  bicolorShade: "#dfdad0",
-  blueNose: "#ba8b8c",
-  bicolorNose: "#d89aa0",
-  blueEye: "#d99238",
-  bicolorEye: "#cfa346",
-  pupil: "#211f1c",
-  cheekBlush: "#d99b96",
-  yarnFill: "#a85235",
-  yarnStripe: "#7d3820",
-  dustFill: "#efece5",
+/**
+ * Calibrated for the healing dusk-to-lamplight mood:
+ * - Dusk standby (lamp OFF): tranquil, dim twilight slate-indigo indoor palette ("昏暗、静谧的黄昏室内色调")
+ * - Lit room (lamp ON): warm pale-yellow healing glow with soft shadows ("温暖的浅黄色灯光（暖光光晕、柔和阴影）")
+ */
+export const PAPER_LIGHT_PALETTE: GhibliPaperPalette = {
+  isDark: false,
+  spriteTint: "#fff9ec",
+  dimSpriteTint: "#747284",
+  warmLampTint: "#fbe19c",
+  shadowColor: "#281b0e",
+  shadowOpacity: 0.24,
+  roomDarkOuter: "#171822",
+  roomDarkInner: "#2c2b38",
+  roomDuskAccent: "#3f384a",
+  roomWarmOuter: "#362818",
+  roomWarmInner: "#997845",
+  lampGlowColor: "#f7d582",
+  lampCoreColor: "#fff5cc",
 };
 
-export const DARK_PALETTE: StagePalette = {
-  background: "#161513",
-  matFill: "#1d1b18",
-  matRing: "#3e3b35",
-  matAccent: "#d48464",
-  inkOutline: "#0d0c0a",
-  sketchLine: "#d8d3c8",
-  shadowColor: "#060605",
+export const PAPER_DARK_PALETTE: GhibliPaperPalette = {
+  isDark: true,
+  spriteTint: "#f8efd9",
+  dimSpriteTint: "#616072",
+  warmLampTint: "#f2ce78",
+  shadowColor: "#110a04",
   shadowOpacity: 0.42,
-  ambientColor: "#ebe5dc",
-  ambientIntensity: 1.48,
-  keyLightColor: "#fff4e4",
-  keyLightIntensity: 1.3,
-  rimLightColor: "#9c8d7a",
-  rimLightIntensity: 0.72,
-  blueCoat: "#7f91a6",
-  blueCoatShade: "#66768a",
-  blueCoatHighlight: "#96a6b8",
-  bicolorBlue: "#7d90a5",
-  bicolorWhite: "#eae5db",
-  bicolorShade: "#cec8bc",
-  blueNose: "#c79799",
-  bicolorNose: "#dfa4aa",
-  blueEye: "#e6a247",
-  bicolorEye: "#deb254",
-  pupil: "#161513",
-  cheekBlush: "#cf938e",
-  yarnFill: "#d48464",
-  yarnStripe: "#9c573c",
-  dustFill: "#33302b",
+  roomDarkOuter: "#0f1018",
+  roomDarkInner: "#1e1e29",
+  roomDuskAccent: "#2c2736",
+  roomWarmOuter: "#21170c",
+  roomWarmInner: "#75582c",
+  lampGlowColor: "#ebc267",
+  lampCoreColor: "#ffebad",
 };
 
-export function getStagePalette(theme: ThemeMode): StagePalette {
-  return theme === "dark" ? DARK_PALETTE : LIGHT_PALETTE;
+export function getGhibliPalette(theme: ThemeMode): GhibliPaperPalette {
+  return theme === "dark" ? PAPER_DARK_PALETTE : PAPER_LIGHT_PALETTE;
 }

@@ -1,4 +1,7 @@
-import type { CatStageHandle } from "../lib/cat-scene/stage";
+import type {
+  CatStageHandle,
+  CatStageStateSnapshot,
+} from "../lib/cat-scene/stage";
 import { getCurrentTheme } from "./theme";
 
 let stageModulePromise: Promise<
@@ -27,13 +30,13 @@ export function initCatChase(): void {
 
   const canvasHost = root.querySelector<HTMLElement>("[data-cat-canvas-host]");
   const fallback = root.querySelector<HTMLElement>("[data-cat-fallback]");
-  const statusEl = root.querySelector<HTMLElement>("[data-cat-status]");
-  const tossBtn = root.querySelector<HTMLButtonElement>("[data-cat-toss]");
-  const duelBtn = root.querySelector<HTMLButtonElement>("[data-cat-duel]");
-  const toggleBtn = root.querySelector<HTMLButtonElement>(
-    "[data-cat-toggle-play]",
+  const pullTrigger = root.querySelector<HTMLButtonElement>(
+    "[data-lamp-pull-trigger]",
   );
-
+  const aboutPanel = root.querySelector<HTMLElement>("[data-about-me-panel]");
+  const aboutLinks = root.querySelectorAll<HTMLAnchorElement>(
+    "[data-about-me-link]",
+  );
   if (!canvasHost) {
     return;
   }
@@ -42,10 +45,34 @@ export function initCatChase(): void {
   const { signal } = activeController;
   const currentGeneration = mountGeneration;
 
-  const updateToggleLabel = (paused: boolean): void => {
-    if (!toggleBtn) return;
-    toggleBtn.setAttribute("aria-pressed", paused ? "true" : "false");
-    toggleBtn.textContent = paused ? "继续追打" : "暂停";
+  const syncStageSnapshot = (snapshot: CatStageStateSnapshot): void => {
+    const isOn = snapshot.lampPhase === "on";
+    root.dataset.lampState = snapshot.lampPhase;
+    root.dataset.tabbyState = snapshot.tabbyPhase;
+    root.dataset.blueState = snapshot.bluePhase;
+
+    const xPct = Math.min(86, Math.max(14, snapshot.cordTipScreenX * 100));
+    const yPct = Math.min(
+      84,
+      Math.max(20, (1 - snapshot.cordTipScreenY) * 100),
+    );
+    root.style.setProperty("--cord-x", `${xPct.toFixed(2)}%`);
+    root.style.setProperty("--cord-y", `${yPct.toFixed(2)}%`);
+
+    if (pullTrigger) {
+      pullTrigger.setAttribute("aria-pressed", String(isOn));
+      pullTrigger.setAttribute(
+        "aria-label",
+        isOn ? "拉下台灯拉绳关灯" : "拉下台灯拉绳开灯",
+      );
+    }
+
+    if (aboutPanel) {
+      aboutPanel.setAttribute("aria-hidden", String(!isOn));
+    }
+    for (const link of aboutLinks) {
+      link.tabIndex = isOn ? 0 : -1;
+    }
   };
 
   const mount = async (): Promise<void> => {
@@ -77,11 +104,7 @@ export function initCatChase(): void {
       container: canvasHost,
       initialTheme: getCurrentTheme(),
       reducedMotion,
-      onStatusChange: (status) => {
-        if (statusEl && statusEl.textContent !== status.label) {
-          statusEl.textContent = status.label;
-        }
-      },
+      onStateChange: syncStageSnapshot,
     });
 
     if (!handle) {
@@ -93,40 +116,19 @@ export function initCatChase(): void {
     activeStage = handle;
     root.dataset.catStageState = "ready";
     if (fallback) fallback.hidden = true;
-    updateToggleLabel(handle.isPaused());
+
+    pullTrigger?.addEventListener(
+      "click",
+      () => {
+        handle.pullLampCord();
+      },
+      { signal },
+    );
 
     window.addEventListener(
       "theme:change",
       () => {
         handle.setTheme(getCurrentTheme());
-      },
-      { signal },
-    );
-
-    tossBtn?.addEventListener(
-      "click",
-      () => {
-        handle.tossRandomBall();
-        updateToggleLabel(handle.isPaused());
-      },
-      { signal },
-    );
-
-    duelBtn?.addEventListener(
-      "click",
-      () => {
-        handle.triggerDuel();
-        updateToggleLabel(handle.isPaused());
-      },
-      { signal },
-    );
-
-    toggleBtn?.addEventListener(
-      "click",
-      () => {
-        const nextPaused = !handle.isPaused();
-        handle.setPaused(nextPaused);
-        updateToggleLabel(nextPaused);
       },
       { signal },
     );

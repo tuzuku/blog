@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("About page 3D two-cat stage", () => {
-  test("lazy-loads Three.js only on /about, mounts the interactive stage, supports controls & theme toggle, and survives soft navigation", async ({
+const LIGHT_PAPER_RGB = "rgb(252, 251, 249)";
+const DARK_CHARCOAL_RGB = "rgb(17, 17, 16)";
+
+test.describe("About page dusk-to-lamp interactive dual-cat stage", () => {
+  test("lazy-loads Three.js only on /about, starts in dusk standby with sleeping tabby & crouching blue cat, reveals About Me and dual-cat animations on cord pull, handles theme toggle & soft navigation", async ({
     browser,
     baseURL,
   }) => {
@@ -49,38 +52,65 @@ test.describe("About page 3D two-cat stage", () => {
       { timeout: 10_000 },
     );
 
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      ),
+    ).toBe(LIGHT_PAPER_RGB);
+
     const state = await stage.getAttribute("data-cat-stage-state");
     if (state === "ready") {
       const canvas = stage.locator("canvas");
       await expect(canvas).toBeVisible();
       const box = await canvas.boundingBox();
-      expect(box?.width ?? 0).toBeGreaterThan(280);
-      expect(box?.height ?? 0).toBeGreaterThan(260);
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(1200);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(800);
 
-      // Click toolbar controls and verify live status & pause toggle
-      await page.locator("[data-cat-duel]").click();
-      await expect(page.locator("[data-cat-status]")).toContainText("猫猫拳");
+      // Dusk standby state: lamp OFF, About Me hidden, tabby sleeping, blue cat crouching in midground
+      await expect(stage).toHaveAttribute("data-lamp-state", "off");
+      await expect(stage).toHaveAttribute("data-tabby-state", "sleeping");
+      await expect(stage).toHaveAttribute("data-blue-state", "crouching");
 
-      await page.locator("[data-cat-toss]").click();
-      await expect(page.locator("[data-cat-status]")).toContainText("毛线球");
+      const aboutPanel = page.locator("[data-about-me-panel]");
+      await expect(aboutPanel).toHaveAttribute("aria-hidden", "true");
 
-      const pauseBtn = page.locator("[data-cat-toggle-play]");
-      await pauseBtn.click();
-      await expect(pauseBtn).toHaveAttribute("aria-pressed", "true");
-      await expect(pauseBtn).toHaveText("继续追打");
+      const pullHint = page.locator("[data-lamp-pull-trigger]");
+      await expect(pullHint).toBeVisible();
 
-      await pauseBtn.click();
-      await expect(pauseBtn).toHaveAttribute("aria-pressed", "false");
-      await expect(pauseBtn).toHaveText("暂停");
+      // Pull down cord -> warm pale-yellow light ON, About Me fades in, both cats animate!
+      await pullHint.click();
+      await expect(stage).toHaveAttribute("data-lamp-state", "on", {
+        timeout: 4_000,
+      });
+      await expect(aboutPanel).toHaveAttribute("aria-hidden", "false");
+      await expect(aboutPanel).toBeVisible();
+
+      // Both cats finish their choreographed sequences cleanly
+      await expect(stage).toHaveAttribute("data-blue-state", "looking_up", {
+        timeout: 6_000,
+      });
+      await expect(stage).toHaveAttribute("data-tabby-state", "awake", {
+        timeout: 6_000,
+      });
+
+      // Petting/clicking the arrived blue cat at bottom-center works cleanly
+      await page.mouse.click(640, 620);
+      await page.waitForTimeout(150);
     }
 
-    // Switch theme to dark & back on /about
+    // Switch theme to dark & back on /about — background stays synced to blog dark charcoal
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.body).backgroundColor,
+      ),
+    ).toBe(DARK_CHARCOAL_RGB);
+
     await page.locator("[data-theme-toggle]").click();
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 
-    // Soft-navigate away to /archive and back to /about to verify clean disposal & remount
+    // Soft-navigate away to /archive and back to /about to verify clean disposal & fresh dusk remount
     await page
       .locator('header nav[aria-label="主导航"] a[href="/archive"]')
       .click();
@@ -95,6 +125,11 @@ test.describe("About page 3D two-cat stage", () => {
       /^(ready|fallback)$/,
       { timeout: 10_000 },
     );
+    if ((await stage.getAttribute("data-cat-stage-state")) === "ready") {
+      await expect(stage).toHaveAttribute("data-lamp-state", "off");
+      await expect(stage).toHaveAttribute("data-tabby-state", "sleeping");
+      await expect(stage).toHaveAttribute("data-blue-state", "crouching");
+    }
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

@@ -17,6 +17,8 @@ interface Props {
   title?: string;
   description?: string;
   mainClass?: string;
+  fullBleed?: boolean;
+  hideFooter?: boolean;
   showReadingProgress?: boolean;
   hasMobileToc?: boolean;
   noindex?: boolean;
@@ -34,6 +36,8 @@ const {
   title,
   description,
   mainClass = 'max-w-[44rem]',
+  fullBleed = false,
+  hideFooter = false,
   showReadingProgress = false,
   hasMobileToc = false,
   noindex = false,
@@ -229,15 +233,26 @@ const serializedJsonLd = structuredData
 
     <main
       id="main-content"
-      class:list={[
-        'mx-auto w-full flex-1 px-5 pt-6 sm:px-6 sm:pt-10',
-        mainClass,
-      ]}
+      class:list={
+        fullBleed
+          ? ['relative w-full flex-1']
+          : ['mx-auto w-full flex-1 px-5 pt-6 sm:px-6 sm:pt-10', mainClass]
+      }
     >
       <slot />
     </main>
 
-    <SiteFooter siteConfig={siteConfig} />
+    {
+      !hideFooter && (
+        <div
+          class:list={[
+            fullBleed && 'relative z-10 bg-paper/78 backdrop-blur-md',
+          ]}
+        >
+          <SiteFooter siteConfig={siteConfig} />
+        </div>
+      )
+    }
 
     <div
       data-floating-controls

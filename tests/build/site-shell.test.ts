@@ -90,7 +90,7 @@ describe("static build output: error page and removed routes", () => {
     expect(existsSync(path.join(distDir, "posts", "index.html"))).toBe(false);
   });
 
-  it("builds /about with canonical SEO metadata, the interactive 3D two-cat stage, and profiles excluded from Pagefind", () => {
+  it("builds /about with canonical SEO metadata and the full-page interactive 3D two-cat stage excluded from Pagefind", () => {
     const html = readDistHtml("about/index.html");
     const expectedCanonical = new URL("/about", siteConfig.siteUrl).href;
 
@@ -100,8 +100,6 @@ describe("static build output: error page and removed routes", () => {
     );
     expect(html).toContain("data-cat-chase-stage");
     expect(html).toContain("data-cat-canvas-host");
-    expect(html).toContain("纯蓝英短");
-    expect(html).toContain("蓝白英短");
     expect(html).not.toContain("data-pagefind-body");
     expect(html).not.toMatch(/react-dom|preact|svelte|vue/i);
   });

@@ -1,87 +1,211 @@
 import { describe, expect, it } from "vitest";
-import { CatChoreographyEngine } from "../../src/lib/cat-scene/choreography";
-import type {
-  ChoreographyPhase,
-  SimEvent,
-} from "../../src/lib/cat-scene/types";
+import {
+  BLUE_RETREAT_DURATION,
+  BLUE_RUN_DURATION,
+  BLUE_TAIL_UP_DURATION,
+  beginCordPull,
+  createInitialSceneState,
+  endCordPull,
+  PULL_TRIGGER_THRESHOLD,
+  sampleBlueCatPose,
+  sampleTabbyPose,
+  setCordHovered,
+  stepSceneState,
+  TABBY_STRETCH_END,
+  triggerQuickCordPull,
+  updateCordDrag,
+} from "../../src/lib/cat-scene/lamp-state";
+import {
+  computeLoungePlacement,
+  resolveDropSpot,
+} from "../../src/lib/cat-scene/lounge-state";
 
-describe("CatChoreographyEngine", () => {
-  it("cycles through chase, stalk-pounce, bap-duel, and role-swap so both cats take turns chasing", () => {
-    const engine = new CatChoreographyEngine();
-    const seenPhases = new Set<ChoreographyPhase>();
-    const seenChasers = new Set<string>();
-    const eventTypes = new Set<SimEvent["type"]>();
+describe("lounge scene placement & drag-drop resolution", () => {
+  it("places the corner orange cat bed on the left, vintage lamp on the right, and blue cat runway from midground to lower foreground", () => {
+    const layout = computeLoungePlacement(16 / 10);
 
-    // Simulate ~16 seconds at 30fps
-    for (let i = 0; i < 480; i += 1) {
-      const out = engine.step(1 / 30);
-      seenPhases.add(out.status.phase);
-      seenChasers.add(out.status.chaser);
-      for (const ev of out.events) {
-        eventTypes.add(ev.type);
-      }
-
-      // Both cats stay comfortably within the circular paper mat
-      for (const pose of [out.poses.blue, out.poses.bicolor]) {
-        expect(Math.hypot(pose.x, pose.z)).toBeLessThanOrEqual(2.55);
-        expect(Number.isFinite(pose.x)).toBe(true);
-        expect(Number.isFinite(pose.y)).toBe(true);
-        expect(Number.isFinite(pose.z)).toBe(true);
-        expect(Number.isFinite(pose.yaw)).toBe(true);
-      }
-    }
-
-    expect(seenPhases.has("chase")).toBe(true);
-    expect(seenPhases.has("stalk-pounce")).toBe(true);
-    expect(seenPhases.has("bap-duel")).toBe(true);
-    expect(seenPhases.has("role-swap")).toBe(true);
-    expect(seenChasers).toEqual(new Set(["blue", "bicolor"]));
-    expect(eventTypes.has("dust")).toBe(true);
-    expect(eventTypes.has("bap-spark")).toBe(true);
-    expect(eventTypes.has("startle")).toBe(true);
+    expect(layout.sofa.x).toBeLessThan(0);
+    expect(layout.sofaSeat.y).toBeGreaterThan(0.2);
+    expect(layout.lamp.x).toBeGreaterThan(0);
+    expect(layout.bluePath.startZ).toBeLessThan(-3);
+    expect(layout.bluePath.endZ).toBeGreaterThan(2);
   });
 
-  it("tosses the yarn ball inside arena bounds and sends both cats scrambling into a duel", () => {
-    const engine = new CatChoreographyEngine();
-    engine.tossBallTo(9.0, -4.0);
+  it("drops the tabby onto the floor when dragged off the cat bed, and snaps her back onto the cushion when returned", () => {
+    const layout = computeLoungePlacement(1.6);
 
-    expect(engine.getStatus().phase).toBe("ball-scramble");
-    expect(engine.getStatus().label).toContain("毛线球");
+    const belowSofa = resolveDropSpot(
+      "tabby",
+      layout.sofa.x,
+      layout.sofa.z + 1.0,
+      layout.sofaSeat,
+      1.6,
+    );
+    expect(belowSofa.onSofa).toBe(false);
+    expect(belowSofa.y).toBe(0);
 
-    let reachedDuel = false;
-    for (let i = 0; i < 120; i += 1) {
-      const out = engine.step(1 / 30);
-      expect(Math.hypot(out.ball.x, out.ball.z)).toBeLessThanOrEqual(2.5);
-      if (out.status.phase === "bap-duel") {
-        reachedDuel = true;
-        break;
-      }
-    }
-    expect(reachedDuel).toBe(true);
+    const backOnSofa = resolveDropSpot(
+      "tabby",
+      layout.sofaSeat.x + 0.1,
+      layout.sofaSeat.z,
+      layout.sofaSeat,
+      1.6,
+    );
+    expect(backOnSofa.onSofa).toBe(true);
+    expect(backOnSofa.y).toBe(layout.sofaSeat.y);
   });
 
-  it("triggers alternating front-paw boxing swats during bap-duel and startled hop on pokeCat", () => {
-    const engine = new CatChoreographyEngine();
-    engine.triggerDuel();
-    expect(engine.getStatus().phase).toBe("bap-duel");
+  it("adapts camera distance and bounds cleanly on narrow portrait screens", () => {
+    const desktop = computeLoungePlacement(1.6);
+    const mobile = computeLoungePlacement(0.5);
 
-    let maxSwat = 0;
-    for (let i = 0; i < 40; i += 1) {
-      const out = engine.step(1 / 30);
-      maxSwat = Math.max(
-        maxSwat,
-        out.poses.blue.swatLeft,
-        out.poses.blue.swatRight,
-        out.poses.bicolor.swatLeft,
-        out.poses.bicolor.swatRight,
-      );
+    expect(mobile.cameraRadius).toBeGreaterThan(desktop.cameraRadius);
+    expect(Math.abs(mobile.sofa.x)).toBeLessThan(Math.abs(desktop.sofa.x));
+    expect(Math.abs(mobile.lamp.x)).toBeLessThan(Math.abs(desktop.lamp.x));
+  });
+});
+
+describe("dusk-to-lamp pull-cord & dual-cat choreography state machine", () => {
+  const layout = computeLoungePlacement(1.6);
+
+  it("starts in dusk standby with lamp off, tabby curled up sleeping, and blue cat crouching in midground", () => {
+    const state = createInitialSceneState();
+    expect(state.lampOn).toBe(false);
+    expect(state.lampGlow).toBe(0);
+    expect(state.tabbyPhase).toBe("sleeping");
+    expect(state.bluePhase).toBe("crouching");
+
+    const tabbyPose = sampleTabbyPose(state);
+    expect(tabbyPose.isSleeping).toBe(true);
+    expect(tabbyPose.frameA).toBe(0);
+
+    const bluePose = sampleBlueCatPose(state, layout.bluePath);
+    expect(bluePose.z).toBeCloseTo(layout.bluePath.startZ, 3);
+    expect(bluePose.frameIndex).toBe(0);
+    expect(bluePose.useLookUpSprite).toBe(false);
+    expect(bluePose.eyeGlint).toBeGreaterThan(0);
+  });
+
+  it("gives subtle sway and hover glow feedback when hovering the pull-cord", () => {
+    const state = createInitialSceneState();
+    setCordHovered(state, true);
+    expect(state.cordSwayVelocity).toBeGreaterThan(0);
+    for (let i = 0; i < 15; i += 1) {
+      stepSceneState(state, 0.02, false);
     }
-    expect(maxSwat).toBeGreaterThan(0.7);
+    expect(state.cordHoverGlow).toBeGreaterThan(0.8);
+  });
 
-    engine.pokeCat("bicolor");
-    const poked = engine.step(0.05);
-    expect(poked.status.phase).toBe("role-swap");
-    expect(poked.status.chaser).toBe("bicolor");
-    expect(poked.events.some((e) => e.type === "startle")).toBe(true);
+  it("triggers synchronized tabby wake/stretch and blue cat tail-up foreground run when cord is pulled down", () => {
+    const state = createInitialSceneState();
+    beginCordPull(state);
+
+    // Partial pull below threshold does not switch lamp
+    updateCordDrag(state, PULL_TRIGGER_THRESHOLD - 0.12, 0.04, false);
+    expect(state.lampOn).toBe(false);
+    expect(state.tabbyPhase).toBe("sleeping");
+    expect(state.bluePhase).toBe("crouching");
+
+    // Pull past click threshold -> lamp turns ON, tabby ears twitch, blue cat pops tail straight up!
+    updateCordDrag(state, PULL_TRIGGER_THRESHOLD + 0.16, 0.05, false);
+    expect(state.lampOn).toBe(true);
+    expect(state.tabbyPhase).toBe("ear_twitch");
+    expect(state.bluePhase).toBe("tail_up");
+
+    // Further pull in the same drag must not double-toggle
+    updateCordDrag(state, 0.95, 0.06, false);
+    expect(state.lampOn).toBe(true);
+    endCordPull(state);
+
+    const seenTabbyPhases = new Set<string>([state.tabbyPhase]);
+    const seenBluePhases = new Set<string>([state.bluePhase]);
+    const seenBlueRunFrames = new Set<number>();
+    let sawEarTwitch = false;
+    let sawStretch = false;
+    let sawBlueArrived = false;
+    let prevBlueZ = layout.bluePath.startZ;
+
+    const totalSec =
+      Math.max(TABBY_STRETCH_END, BLUE_TAIL_UP_DURATION + BLUE_RUN_DURATION) +
+      0.4;
+    const steps = Math.ceil(totalSec / 0.02);
+
+    for (let i = 0; i < steps; i += 1) {
+      stepSceneState(state, 0.02, false);
+      seenTabbyPhases.add(state.tabbyPhase);
+      seenBluePhases.add(state.bluePhase);
+      if (state.blueJustArrived) sawBlueArrived = true;
+
+      const tPose = sampleTabbyPose(state);
+      if (Math.abs(tPose.earTwitch) > 0.2) sawEarTwitch = true;
+      if (tPose.stretchFactor > 0.6) sawStretch = true;
+
+      const bPose = sampleBlueCatPose(state, layout.bluePath);
+      if (state.bluePhase === "running") {
+        seenBlueRunFrames.add(bPose.frameIndex);
+        expect(bPose.z).toBeGreaterThanOrEqual(prevBlueZ - 1e-6);
+        prevBlueZ = bPose.z;
+      }
+    }
+
+    expect(sawEarTwitch).toBe(true);
+    expect(sawStretch).toBe(true);
+    expect(seenTabbyPhases.has("ear_twitch")).toBe(true);
+    expect(seenTabbyPhases.has("waking")).toBe(true);
+    expect(seenTabbyPhases.has("stretching")).toBe(true);
+    expect(seenTabbyPhases.has("awake")).toBe(true);
+
+    expect(sawBlueArrived).toBe(true);
+    expect(seenBluePhases.has("tail_up")).toBe(true);
+    expect(seenBluePhases.has("running")).toBe(true);
+    expect(seenBluePhases.has("looking_up")).toBe(true);
+    expect(seenBlueRunFrames.size).toBe(4);
+
+    expect(state.lampGlow).toBeGreaterThan(0.98);
+    expect(state.cordPull).toBeCloseTo(0, 2);
+
+    const finalBlue = sampleBlueCatPose(state, layout.bluePath);
+    expect(finalBlue.useLookUpSprite).toBe(true);
+    expect(finalBlue.z).toBeCloseTo(layout.bluePath.endZ, 2);
+  });
+
+  it("supports quick click pull to toggle lamp on/off and resets both cats smoothly to dusk standby", () => {
+    const state = createInitialSceneState();
+    triggerQuickCordPull(state, false);
+
+    for (let i = 0; i < 150; i += 1) {
+      stepSceneState(state, 0.02, false);
+    }
+    expect(state.lampOn).toBe(true);
+    expect(state.tabbyPhase).toBe("awake");
+    expect(state.bluePhase).toBe("looking_up");
+
+    // Quick-pull again to turn lamp OFF
+    triggerQuickCordPull(state, false);
+    const retreatSteps = Math.ceil((0.35 + BLUE_RETREAT_DURATION + 0.3) / 0.02);
+    for (let i = 0; i < retreatSteps; i += 1) {
+      stepSceneState(state, 0.02, false);
+    }
+
+    expect(state.lampOn).toBe(false);
+    expect(state.lampGlow).toBeLessThan(0.05);
+    expect(state.tabbyPhase).toBe("sleeping");
+    expect(state.bluePhase).toBe("crouching");
+    expect(state.blueProgress).toBe(0);
+  });
+
+  it("snaps both cats and lighting cleanly when reducedMotion is enabled", () => {
+    const state = createInitialSceneState();
+    triggerQuickCordPull(state, true);
+    expect(state.lampOn).toBe(true);
+    expect(state.lampGlow).toBe(1);
+    expect(state.tabbyPhase).toBe("awake");
+    expect(state.bluePhase).toBe("looking_up");
+
+    triggerQuickCordPull(state, true);
+    expect(state.lampOn).toBe(false);
+    expect(state.lampGlow).toBe(0);
+    expect(state.tabbyPhase).toBe("sleeping");
+    expect(state.bluePhase).toBe("crouching");
   });
 });
