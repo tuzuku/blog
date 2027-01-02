@@ -1,0 +1,81 @@
+---
+import { formatPostDate, getPostUrl } from '../lib/post-utils';
+import type { PostEntry } from '../lib/posts';
+import { buildYearlyArchive } from '../lib/taxonomy';
+
+interface Props {
+  posts: PostEntry[];
+}
+
+const years = buildYearlyArchive(Astro.props.posts);
+---
+
+{years.length > 0 && (
+  <div class="year-index">
+    {years.map(({ year, posts }) => (
+      <section aria-labelledby={`archive-year-${year}`}>
+        <h2 id={`archive-year-${year}`}>{year}</h2>
+        <ol>
+          {posts.map(({ id, data }) => (
+            <li>
+              <a href={getPostUrl(id)}>
+                <span>{data.title}</span>
+                <time datetime={data.publishedAt.toISOString()}>
+                  {formatPostDate(data.publishedAt).slice(5)}
+                </time>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+)}
+
+<style>
+  .year-index { margin-top: 32px; }
+
+  section {
+    border-top: 1px solid var(--rule);
+    padding-block: 20px;
+    font: 1rem/1.5625 var(--font-serif);
+  }
+
+  h2 {
+    margin-bottom: 6px;
+    color: var(--accent);
+    font: 700 1.125rem/1.5556 var(--font-serif);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: baseline;
+    gap: 12px;
+    padding-block: 9.5px;
+    min-height: 44px;
+  }
+
+  a:is(:hover, :focus-visible) span { color: var(--accent); }
+
+  time {
+    color: var(--muted);
+    font: var(--aux-size)/var(--aux-leading) var(--font-mono);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    section {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      align-items: baseline;
+      font-size: 1.125rem;
+      line-height: 1.5556;
+    }
+
+    h2 { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+    a { grid-template-columns: minmax(0, 1fr) minmax(64px, max-content); padding-block: 8px; }
+  }
+</style>

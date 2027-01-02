@@ -1,25 +1,24 @@
 ---
-import { getImage, Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import GiscusComments from '../../components/GiscusComments.astro';
+import PostMeta from '../../components/PostMeta.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   extractTocHeadings,
-  formatPostDate,
   getAdjacentPosts,
-  getCategoryUrl,
   getPostUrl,
   getTagUrl,
 } from '../../lib/post-utils';
 import {
-  getPostReadingStats,
+  getPostExcerpt,
   getVisiblePosts,
   type PostEntry,
 } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const chronologicalPosts = await getVisiblePosts('chronological');
+  const chronologicalPosts = await getVisiblePosts();
   return chronologicalPosts.map((post) => {
     const { prev, next } = getAdjacentPosts(chronologicalPosts, post.id);
     return {
@@ -42,11 +41,6 @@ const katexCss = remarkPluginFrontmatter.hasMath === true
   : null;
 
 const tocHeadings = extractTocHeadings(headings);
-const stats = getPostReadingStats(post);
-const formattedPubDate = formatPostDate(post.data.pubDate);
-const formattedUpdatedDate = post.data.updatedDate
-  ? formatPostDate(post.data.updatedDate)
-  : null;
 const coverOgImage = post.data.cover
   ? await getImage({
       src: post.data.cover,
@@ -62,179 +56,78 @@ const coverOgImage = post.data.cover
 
 <BaseLayout
   title={post.data.title}
-  description={post.data.description}
-  mainClass={
-    tocHeadings.length > 0
-      ? 'max-w-[44rem] lg:max-w-[58rem] xl:max-w-none'
-      : 'max-w-[44rem]'
-  }
-  showReadingProgress={true}
-  hasMobileToc={tocHeadings.length > 0}
+  description={getPostExcerpt(post)}
+  layout="article"
   ogType="article"
   ogImage={coverOgImage?.src}
-  publishedTime={post.data.pubDate}
+  publishedTime={post.data.publishedAt}
   modifiedTime={post.data.updatedDate}
   category={post.data.category}
   tags={post.data.tags}
 >
   {katexCss && <style is:inline slot="head" set:html={katexCss} />}
-  <div
-    class:list={[
-      tocHeadings.length > 0
-        ? 'lg:grid lg:grid-cols-[minmax(0,41rem)_12.5rem] lg:justify-between lg:gap-10 xl:grid-cols-[1fr_41rem_1fr] xl:gap-0'
-        : undefined,
-    ]}
-  >
-    <article
-      data-article-body
-      data-pagefind-body
-      data-pagefind-meta="type:文章"
-      class:list={[
-        'min-w-0',
-        tocHeadings.length > 0 ? 'xl:col-start-2' : undefined,
-      ]}
-    >
-      <header class="mb-9 border-b border-border pt-2 pb-7 sm:pt-4">
-        <div
-          data-pagefind-ignore
-          class="mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-faint"
-        >
-          <a
-            href={getCategoryUrl(post.data.category)}
-            class="text-ink-muted transition-colors hover:text-ink"
-          >
-            {post.data.category}
-          </a>
-          {
-            post.data.pinned && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span class="font-medium text-accent">置顶</span>
-              </>
-            )
-          }
-        </div>
+  <article data-article-body data-pagefind-body data-pagefind-meta="type:文章">
+    <PostMeta post={post} showReadingTime />
+    <h1>{post.data.title}</h1>
+    <TableOfContents headings={tocHeadings} />
 
-        <h1 class="font-serif text-[26px] leading-[1.36] font-semibold tracking-[0.005em] text-ink sm:text-[31px]">
-          {post.data.title}
-        </h1>
-
-        <div
-          data-pagefind-ignore
-          class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-faint tabular-nums"
-        >
-          <time datetime={post.data.pubDate.toISOString()} class="font-mono">
-            {formattedPubDate}
-          </time>
-          {
-            formattedUpdatedDate && post.data.updatedDate && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>
-                  更新{' '}
-                  <time datetime={post.data.updatedDate.toISOString()} class="font-mono">
-                    {formattedUpdatedDate}
-                  </time>
-                </span>
-              </>
-            )
-          }
-          <span aria-hidden="true">·</span>
-          <span>共 {stats.words} 字</span>
-          <span aria-hidden="true">·</span>
-          <span>约 {stats.minutes} 分钟</span>
-        </div>
-
-        {
-          post.data.tags.length > 0 && (
-            <ul
-              aria-label="文章标签"
-              class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
-            >
-              {post.data.tags.map((tag) => (
-                <li>
-                  <a
-                    href={getTagUrl(tag)}
-                    class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
-                  >
-                    #{tag}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </header>
-
-      {
-        post.data.cover && (
-          <figure
-            data-article-cover
-            class="mb-9 overflow-hidden rounded-lg border border-border"
-          >
-            <Image
-              src={post.data.cover}
-              alt={post.data.title}
-              class="h-auto w-full object-cover"
-            />
-          </figure>
-        )
-      }
-
-      <TableOfContents headings={tocHeadings} variant="mobile" />
-
-      <div class="prose max-w-none">
+    <div class="article-content">
+      <div class="prose">
         <Content />
       </div>
-
-      {
-        (prevPost || nextPost) && (
-          <footer data-pagefind-ignore class="mt-16 border-t border-border pt-8">
-            <nav
-              aria-label="文章上下篇导航"
-              class="grid gap-6 sm:grid-cols-2"
-            >
-              <div>
-                {prevPost && (
-                  <a
-                    href={getPostUrl(prevPost.id)}
-                    rel="prev"
-                    class="group flex flex-col gap-1.5"
-                  >
-                    <span class="font-mono text-xs text-ink-faint">
-                      ← 上一篇
-                    </span>
-                    <span class="font-reading text-[15.5px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
-                      {prevPost.data.title}
-                    </span>
-                  </a>
-                )}
-              </div>
-
-              <div class="sm:text-right">
-                {nextPost && (
-                  <a
-                    href={getPostUrl(nextPost.id)}
-                    rel="next"
-                    class="group flex flex-col gap-1.5 sm:items-end"
-                  >
-                    <span class="font-mono text-xs text-ink-faint">
-                      下一篇 →
-                    </span>
-                    <span class="font-reading text-[15.5px] leading-snug font-medium text-ink transition-colors group-hover:text-accent">
-                      {nextPost.data.title}
-                    </span>
-                  </a>
-                )}
-              </div>
-            </nav>
-          </footer>
-        )
-      }
-
+      <footer data-pagefind-ignore class="mt-12 text-sm text-ink-muted">
+        {post.data.tags.length > 0 && (
+          <ul aria-label="文章标签" class="mb-6 flex flex-wrap gap-4">
+            {post.data.tags.map((tag) => (
+              <li><a href={getTagUrl(tag)} class="hover:text-accent">#{tag}</a></li>
+            ))}
+          </ul>
+        )}
+        {(prevPost || nextPost) && (
+          <nav aria-label="文章上下篇导航" class="flex flex-wrap justify-between gap-4 border-t border-border pt-6">
+            {prevPost && (
+              <a href={getPostUrl(prevPost.id)} rel="prev" class="hover:text-accent">
+                ← {prevPost.data.title}
+              </a>
+            )}
+            {nextPost && (
+              <a href={getPostUrl(nextPost.id)} rel="next" class="ml-auto hover:text-accent">
+                {nextPost.data.title} →
+              </a>
+            )}
+          </nav>
+        )}
+      </footer>
       <GiscusComments enabled={post.data.comments} />
-    </article>
-
-    <TableOfContents headings={tocHeadings} variant="desktop" />
-  </div>
+    </div>
+  </article>
 </BaseLayout>
+
+<style>
+  article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  h1 { margin-bottom: 20px; }
+
+  .article-content { min-width: 0; }
+  :global(.article-toc-mobile) + .article-content { margin-top: 20px; }
+
+  @media (min-width: 960px) {
+    article {
+      grid-template-columns: minmax(0, 672px) 128px;
+      grid-template-rows: auto auto auto;
+      column-gap: 40px;
+    }
+
+    article > * { grid-column: 1; }
+    article > :global(.article-toc) {
+      grid-column: 2;
+      grid-row: 2 / -1;
+    }
+
+    h1 { margin-bottom: 24px; }
+    :global(.article-toc-mobile) + .article-content { margin-top: 0; }
+  }
+</style>

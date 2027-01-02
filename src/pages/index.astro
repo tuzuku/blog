@@ -1,0 +1,50 @@
+---
+import PostMeta from '../components/PostMeta.astro';
+import YearIndex from '../components/YearIndex.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPostUrl } from '../lib/post-utils';
+import { getPostExcerpt, getVisiblePosts } from '../lib/posts';
+import { loadSiteConfig } from '../lib/site-config';
+
+const [latest, ...previous] = await getVisiblePosts();
+const url = latest && getPostUrl(latest.id);
+---
+
+<BaseLayout includeWebsiteJsonLd>
+  {latest ? (
+    <>
+      <article class="latest">
+        <PostMeta post={latest} />
+        <h1><a href={url}>{latest.data.title}</a></h1>
+        <p class="summary">
+          {getPostExcerpt(latest)} <a href={url}>读下去 →</a>
+        </p>
+      </article>
+      <YearIndex posts={previous} />
+    </>
+  ) : (
+    <>
+      <h1>{loadSiteConfig().title}</h1>
+      <p class="mt-4 text-ink-muted">还没有文章</p>
+    </>
+  )}
+</BaseLayout>
+
+<style>
+  .summary {
+    margin-top: 12px;
+    font: var(--body-size)/var(--body-leading) var(--font-serif);
+  }
+
+  .summary a {
+    white-space: nowrap;
+    color: var(--accent);
+  }
+
+  h1 a:hover { color: var(--accent); }
+
+  .summary a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>

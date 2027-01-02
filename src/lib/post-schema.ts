@@ -42,13 +42,17 @@ export function createPostFrontmatterSchema<
 
   return z.object({
     title: nonEmptyString,
-    description: nonEmptyString,
-    pubDate: strictDateSchema,
+    slug: nonEmptyString.regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "must use lowercase letters, digits and hyphens",
+    ),
+    publishedAt: strictDateSchema,
+    status: nonEmptyString,
+    excerpt: nonEmptyString.optional(),
+    readingMinutes: z.number().int().positive().optional(),
     updatedDate: strictDateSchema.optional(),
     category: categorySchema,
     tags: z.array(nonEmptyString).default([]),
-    draft: z.boolean().default(false),
-    pinned: z.boolean().default(false),
     cover: coverField,
     comments: z.boolean().default(true),
   });

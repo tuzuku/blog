@@ -112,7 +112,7 @@ describe("static build output: Pagefind Chinese search index", () => {
     expect(indexedUrls).not.toContain("/tags/");
 
     for (const post of publishedPosts) {
-      const expectedUrl = `${post.url}/`;
+      const expectedUrl = post.url;
       const fragment = fragments.find((item) => item.url === expectedUrl);
       expect(
         fragment,
@@ -157,7 +157,7 @@ describe("static build output: Pagefind Chinese search index", () => {
     }
   });
 
-  it("renders accessible search trigger in header and native <dialog> modal excluded from Pagefind index", () => {
+  it("renders accessible search trigger in footer and native <dialog> modal excluded from Pagefind index", () => {
     const firstPost = publishedPosts[0];
     const routesToCheck = [
       "index.html",

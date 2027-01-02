@@ -81,9 +81,10 @@ export function resolveSeoMeta(input: SeoMetaInput): ResolvedSeoMeta {
     : siteConfig.title;
   const ogTitle = trimmedTitle || siteConfig.title;
   const description = input.description?.trim() || siteConfig.description;
-  const normalizedPathname =
-    input.pathname === "/" ? "/" : input.pathname.replace(/\/+$/, "") || "/";
-  const canonicalUrl = new URL(normalizedPathname, canonicalBase).href;
+  const canonicalUrl = new URL(
+    input.pathname.replace(/\/*$/, "/"),
+    canonicalBase,
+  ).href;
   const ogType = input.ogType ?? "website";
   const ogImage = resolveOgImageUrl({
     cover: input.ogImage,

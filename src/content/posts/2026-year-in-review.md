@@ -1,12 +1,13 @@
 ---
 title: "2026 年终四十问"
-description: "用四十个问题回望这一年：开始健身与减重、领证结婚、走过的城市、读过的书与听过的歌，以及一路相伴的人。"
-pubDate: 2026-12-18T23:56:25+08:00
+slug: 2026-year-in-review
+excerpt: "用四十个问题回望这一年：开始健身与减重、领证结婚、走过的城市、读过的书与听过的歌，以及一路相伴的人。"
+publishedAt: "2026-12-18T23:56:25+08:00"
 category: 生活
 tags:
   - 年终总结
   - 生活记录
-draft: false
+status: published
 ---
 
 本文参考：https://stephango.com/40-questions

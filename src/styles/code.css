@@ -1,0 +1,90 @@
+.prose :not(pre) > code {
+  padding-inline: 4px;
+  border-radius: 3px;
+  background-color: var(--code-bg);
+  font: 0.875em var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.prose .code-block {
+  min-width: 0;
+  padding: 12px;
+  border-radius: 4px;
+  background-color: var(--code-bg);
+  font: 400 0.8125rem / 1.53846 var(--font-mono);
+}
+
+@media (min-width: 640px) {
+  .prose .code-block {
+    padding: 16px;
+    font-size: 0.875rem;
+    line-height: 1.57143;
+  }
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+
+.code-block-lang {
+  flex: none;
+  max-width: 40%;
+  margin-inline-end: auto;
+}
+
+[data-copy-label] {
+  color: var(--accent);
+}
+
+.code-copy-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px -12px -4px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.code-copy-button:is(:hover, :focus-visible, [data-copied]) {
+  color: var(--accent);
+}
+
+.code-copy-button:not([data-copied]) .code-copy-icon-check,
+.code-copy-button[data-copied] .code-copy-icon-copy {
+  display: none;
+}
+
+.prose .code-block pre {
+  margin: 0;
+  padding: 0;
+  background-color: var(--code-bg);
+  white-space: pre;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.prose .code-block :is(pre, code) {
+  font: inherit;
+}
+
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+
+:root.dark .astro-code,
+:root.dark .astro-code span {
+  color: var(--shiki-dark);
+}

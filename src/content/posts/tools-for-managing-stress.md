@@ -1,12 +1,13 @@
 ---
 title: "管理压力和焦虑的工具"
-description: "整理自 Huberman Lab Essentials，拆解交感与副交感神经机制、生理性叹气及短中长期压力的应对工具。"
-pubDate: 2026-08-03T20:21:24+08:00
+slug: tools-for-managing-stress
+excerpt: "整理自 Huberman Lab Essentials，拆解交感与副交感神经机制、生理性叹气及短中长期压力的应对工具。"
+publishedAt: "2026-08-03T20:21:24+08:00"
 category: 生活
 tags:
   - 压力
   - Andrew Huberman
-draft: false
+status: published
 ---
 
 > 本文是对 [Tools for Managing Stress & Anxiety | Huberman Lab Essentials](https://youtu.be/qUz93CyNIz0?si=EEqxPWrTndg-KnQE) 的总结。

@@ -1,113 +1,19 @@
 ---
+import YearIndex from '../components/YearIndex.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import {
-  formatPostDate,
-  getCategoryUrl,
-  getPostUrl,
-} from '../lib/post-utils';
 import { getVisiblePosts } from '../lib/posts';
-import { loadSiteConfig } from '../lib/site-config';
-import {
-  buildCategorySummaries,
-  buildTagSummaries,
-  buildYearlyArchive,
-} from '../lib/taxonomy';
 
-const siteConfig = loadSiteConfig();
-const posts = await getVisiblePosts('chronological');
-const archiveGroups = buildYearlyArchive(posts);
-const categories = buildCategorySummaries(posts, siteConfig.categories);
-const tags = buildTagSummaries(posts);
+const posts = await getVisiblePosts();
 ---
 
-<BaseLayout
-  title="归档"
-  description="按年份倒序浏览全部已发布的技术长文、读书笔记与随笔。"
->
-  <section>
-    <header class="flex flex-wrap items-baseline justify-between gap-4 border-b border-border pt-4 pb-6 sm:pt-6">
-      <div class="flex items-baseline gap-3">
-        <h1 class="font-serif text-2xl leading-tight font-semibold tracking-[0.01em] text-ink sm:text-[26px]">
-          归档
-        </h1>
-        <p class="text-xs text-ink-faint tabular-nums">
-          共 {posts.length} 篇文章
-        </p>
-      </div>
-
-      <nav
-        aria-label="聚合浏览切换"
-        class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]"
-      >
-        <a
-          href="/categories"
-          class="text-ink-muted transition-colors hover:text-ink"
-        >
-          分类 ({categories.length})
-        </a>
-        <a
-          href="/tags"
-          class="text-ink-muted transition-colors hover:text-ink"
-        >
-          标签 ({tags.length})
-        </a>
-        <span class="font-medium text-ink underline decoration-accent underline-offset-4">
-          归档
-        </span>
-      </nav>
-    </header>
-
-    {
-      archiveGroups.length > 0 ? (
-        <div class="divide-y divide-border">
-          {archiveGroups.map((group) => (
-            <section
-              aria-labelledby={`archive-year-${group.year}`}
-              class="py-8"
-            >
-              <div class="mb-4 flex items-baseline justify-between gap-3">
-                <h2
-                  id={`archive-year-${group.year}`}
-                  class="font-mono text-base font-semibold tracking-tight text-ink tabular-nums"
-                >
-                  {group.year}
-                </h2>
-                <span class="text-xs text-ink-faint tabular-nums">
-                  {group.count} 篇
-                </span>
-              </div>
-
-              <ol class="space-y-1">
-                {group.posts.map((post) => (
-                  <li class="group flex flex-col gap-1 py-2 sm:flex-row sm:items-baseline sm:gap-3.5">
-                    <time
-                      datetime={post.data.pubDate.toISOString()}
-                      class="shrink-0 font-mono text-xs text-ink-faint tabular-nums"
-                    >
-                      {formatPostDate(post.data.pubDate)}
-                    </time>
-                    <a
-                      href={getPostUrl(post.id)}
-                      class="font-serif text-[16px] leading-snug font-medium text-ink transition-colors group-hover:text-accent hover:text-accent"
-                    >
-                      {post.data.title}
-                    </a>
-                    <span class="archive-leader hidden sm:block" aria-hidden="true" />
-                    <a
-                      href={getCategoryUrl(post.data.category)}
-                      class="shrink-0 self-start text-xs text-ink-faint transition-colors hover:text-ink sm:self-auto"
-                    >
-                      {post.data.category}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <p class="py-12 text-sm text-ink-muted">暂无文章。</p>
-      )
-    }
-  </section>
+<BaseLayout title="归档" description="按年份倒序浏览全部已发布的文章。">
+  <header class="flex flex-wrap items-baseline justify-between gap-4">
+    <h1>归档</h1>
+    <nav aria-label="聚合浏览切换" class="flex gap-4 text-sm text-ink-muted">
+      <span>共 {posts.length} 篇文章</span>
+      <a href="/categories/" class="hover:text-accent">分类</a>
+      <a href="/tags/" class="hover:text-accent">标签</a>
+    </nav>
+  </header>
+  {posts.length > 0 ? <YearIndex posts={posts} /> : <p class="mt-4 text-ink-muted">还没有文章</p>}
 </BaseLayout>

@@ -144,9 +144,7 @@ export function initImageLightbox(): void {
   const { signal } = activeLightboxController;
 
   const images = Array.from(
-    document.querySelectorAll<HTMLImageElement>(
-      "[data-article-cover] img, .prose img",
-    ),
+    document.querySelectorAll<HTMLImageElement>(".prose img"),
   ).filter((img) => !img.closest("a"));
 
   if (images.length === 0) {

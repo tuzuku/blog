@@ -1,55 +1,18 @@
 import { execFileSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildFixtureSite } from "./helpers";
 
 describe("isolated content fixtures", () => {
   let project: string;
 
   beforeAll(() => {
-    // Use ancestor dependencies without installing or touching the real content.
-    project = mkdtempSync(path.resolve("node_modules/.blog-fixtures-"));
-    for (const file of [
-      "astro.config.ts",
-      "package.json",
-      "public",
-      "site.config.yml",
-      "src",
-      "tsconfig.json",
-    ]) {
-      cpSync(file, path.join(project, file), {
-        recursive: true,
-        filter: (source) => source !== path.join("src", "content", "posts"),
-      });
-    }
-    cpSync("tests/fixtures/posts", path.join(project, "src/content/posts"), {
-      recursive: true,
+    project = buildFixtureSite((dir) => {
+      cpSync("tests/fixtures/posts", dir, { recursive: true });
+      cpSync("public/og-default.png", path.join(dir, "cover.png"));
     });
-    cpSync(
-      "public/og-default.png",
-      path.join(project, "src/content/posts/cover.png"),
-    );
-    // A static build must exclude drafts even when given a development mode.
-    execFileSync(
-      path.resolve("node_modules/.bin/astro"),
-      ["build", "--mode", "development"],
-      {
-        cwd: project,
-        env: {
-          ...process.env,
-          ASTRO_TELEMETRY_DISABLED: "1",
-        },
-        timeout: 30_000,
-      },
-    );
     execFileSync(
       path.resolve("node_modules/.bin/pagefind"),
       ["--site", "dist"],
@@ -118,24 +81,16 @@ describe("isolated content fixtures", () => {
     expect(existsSync(path.join(project, "dist", share?.[1] ?? ""))).toBe(true);
   });
 
-  it("keeps pinned posts first in lists and chronological order in archives, RSS and post navigation", () => {
+  it("uses chronological order in lists, archives, RSS and post navigation", () => {
     const postLinks = (html: string) =>
       Array.from(
         new Set(
-          [...html.matchAll(/<a\b[^>]*href="\/posts\/([^"]+)"/g)].map(
+          [...html.matchAll(/<a\b[^>]*href="\/posts\/([^"]+)\/"/g)].map(
             ([, id]) => id,
           ),
         ),
       );
 
-    const pinned = [
-      "callout",
-      "order-alpha",
-      "order-beta",
-      "quotes",
-      "math-mdx",
-      "math",
-    ];
     const chronological = [
       "order-alpha",
       "order-beta",
@@ -144,12 +99,14 @@ describe("isolated content fixtures", () => {
       "math",
       "callout",
     ];
-    expect(postLinks(read("index.html"))).toEqual(pinned);
-    expect(postLinks(read("categories/技术/index.html"))).toEqual(pinned);
+    expect(postLinks(read("index.html"))).toEqual(chronological);
+    expect(postLinks(read("categories/技术/index.html"))).toEqual(
+      chronological,
+    );
     expect(postLinks(read("tags/样本/index.html"))).toEqual([
-      "callout",
       "order-alpha",
       "order-beta",
+      "callout",
     ]);
     const archive = read("archive/index.html");
     expect(postLinks(archive)).toEqual(chronological);
@@ -159,12 +116,12 @@ describe("isolated content fixtures", () => {
     const rss = read("rss.xml");
     expect(
       [
-        ...rss.matchAll(/<link>https:\/\/tuzuku.me\/posts\/([^<]+)<\/link>/g),
+        ...rss.matchAll(/<link>https:\/\/tuzuku.me\/posts\/([^<]+)\/<\/link>/g),
       ].map(([, id]) => id),
     ).toEqual(chronological);
     const post = readPost("order-beta");
-    expect(post).toMatch(/href="\/posts\/order-alpha" rel="prev"/);
-    expect(post).toMatch(/href="\/posts\/quotes" rel="next"/);
+    expect(post).toMatch(/href="\/posts\/order-alpha\/" rel="prev"/);
+    expect(post).toMatch(/href="\/posts\/quotes\/" rel="next"/);
   });
 
   it("excludes drafts from all production outputs while keeping empty categories", () => {

@@ -101,7 +101,7 @@ export function buildYearlyArchive<T extends PostLike>(
 ): ArchiveYearGroup<T>[] {
   const groups = new Map<number, T[]>();
   for (const post of chronologicalPosts) {
-    const year = Number(formatPostDate(post.data.pubDate).slice(0, 4));
+    const year = Number(formatPostDate(post.data.publishedAt).slice(0, 4));
     const bucket = groups.get(year);
     if (bucket) {
       bucket.push(post);

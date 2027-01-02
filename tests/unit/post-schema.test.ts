@@ -6,8 +6,9 @@ const ALLOWED_CATEGORIES = ["技术", "随笔", "读书", "生活"] as const;
 
 const VALID_FRONTMATTER = {
   title: "用温暖纸张风搭建纯静态中文技术博客",
-  description: "记录纯静态博客的排版系统与内容管线设计。",
-  pubDate: "2026-03-15",
+  slug: "astro-blog",
+  status: "published",
+  publishedAt: "2026-03-15",
   category: "技术",
 };
 
@@ -19,14 +20,15 @@ describe("post frontmatter schema validation", () => {
     );
 
     expect(parsed.title).toBe("用温暖纸张风搭建纯静态中文技术博客");
-    expect(parsed.description).toBe("记录纯静态博客的排版系统与内容管线设计。");
-    expect(parsed.pubDate).toBeInstanceOf(Date);
-    expect(parsed.pubDate.toISOString().startsWith("2026-03-15")).toBe(true);
+    expect(parsed.slug).toBe("astro-blog");
+    expect(parsed.status).toBe("published");
+    expect(parsed.publishedAt).toBeInstanceOf(Date);
+    expect(parsed.publishedAt.toISOString()).toBe("2026-03-14T16:00:00.000Z");
     expect(parsed.updatedDate).toBeUndefined();
     expect(parsed.category).toBe("技术");
     expect(parsed.tags).toEqual([]);
-    expect(parsed.draft).toBe(false);
-    expect(parsed.pinned).toBe(false);
+    expect(parsed.excerpt).toBeUndefined();
+    expect(parsed.readingMinutes).toBeUndefined();
     expect(parsed.cover).toBeUndefined();
     expect(parsed.comments).toBe(true);
   });
@@ -35,18 +37,19 @@ describe("post frontmatter schema validation", () => {
     const parsed = validatePostFrontmatter(
       {
         ...VALID_FRONTMATTER,
-        pubDate: new Date("2026-03-15T00:00:00.000Z"),
+        publishedAt: new Date("2026-03-15T00:00:00.000Z"),
         updatedDate: "2026-03-20T10:30:00+08:00",
         tags: ["Astro", "排版"],
-        draft: true,
-        pinned: true,
+        status: "draft",
+        excerpt: "记录纯静态博客的排版系统与内容管线设计。",
+        readingMinutes: 5,
         cover: "./cover.png",
         comments: false,
       },
       ALLOWED_CATEGORIES,
     );
 
-    expect(parsed.pubDate.getTime()).toBe(
+    expect(parsed.publishedAt.getTime()).toBe(
       Date.parse("2026-03-15T00:00:00.000Z"),
     );
     expect(parsed.updatedDate).toBeInstanceOf(Date);
@@ -54,8 +57,9 @@ describe("post frontmatter schema validation", () => {
       Date.parse("2026-03-20T10:30:00+08:00"),
     );
     expect(parsed.tags).toEqual(["Astro", "排版"]);
-    expect(parsed.draft).toBe(true);
-    expect(parsed.pinned).toBe(true);
+    expect(parsed.status).toBe("draft");
+    expect(parsed.excerpt).toBe("记录纯静态博客的排版系统与内容管线设计。");
+    expect(parsed.readingMinutes).toBe(5);
     expect(parsed.cover).toBe("./cover.png");
     expect(parsed.comments).toBe(false);
   });
@@ -84,36 +88,45 @@ describe("post frontmatter schema validation", () => {
     ).toThrow(siteConfig.categories[0] ?? "");
   });
 
-  it("rejects missing or blank required fields with readable field paths", () => {
-    const { title: _title, ...withoutTitle } = VALID_FRONTMATTER;
-    expect(() =>
-      validatePostFrontmatter(withoutTitle, ALLOWED_CATEGORIES),
-    ).toThrow(/title/);
+  it.each(Object.keys(VALID_FRONTMATTER))(
+    "reports a missing or blank %s",
+    (key) => {
+      for (const value of [undefined, " "]) {
+        expect(() =>
+          validatePostFrontmatter(
+            { ...VALID_FRONTMATTER, [key]: value },
+            ALLOWED_CATEGORIES,
+          ),
+        ).toThrow(key);
+      }
+    },
+  );
 
-    expect(() =>
-      validatePostFrontmatter(
-        { ...VALID_FRONTMATTER, title: "   " },
-        ALLOWED_CATEGORIES,
-      ),
-    ).toThrow(/title/);
+  it.each(["a/b", "..", "file?x", "#anchor", "a b"])(
+    "rejects unsafe slug %s",
+    (slug) => {
+      expect(() =>
+        validatePostFrontmatter(
+          { ...VALID_FRONTMATTER, slug },
+          ALLOWED_CATEGORIES,
+        ),
+      ).toThrow(/slug/);
+    },
+  );
 
-    const { description: _desc, ...withoutDescription } = VALID_FRONTMATTER;
-    expect(() =>
-      validatePostFrontmatter(withoutDescription, ALLOWED_CATEGORIES),
-    ).toThrow(/description/);
+  it.each([0, -1, 0.5, "10", null])(
+    "rejects invalid readingMinutes %s",
+    (readingMinutes) => {
+      expect(() =>
+        validatePostFrontmatter(
+          { ...VALID_FRONTMATTER, readingMinutes },
+          ALLOWED_CATEGORIES,
+        ),
+      ).toThrow(/readingMinutes/);
+    },
+  );
 
-    const { pubDate: _pubDate, ...withoutPubDate } = VALID_FRONTMATTER;
-    expect(() =>
-      validatePostFrontmatter(withoutPubDate, ALLOWED_CATEGORIES),
-    ).toThrow(/pubDate/);
-
-    const { category: _category, ...withoutCategory } = VALID_FRONTMATTER;
-    expect(() =>
-      validatePostFrontmatter(withoutCategory, ALLOWED_CATEGORIES),
-    ).toThrow(/category/);
-  });
-
-  it("rejects invalid pubDate and updatedDate values including impossible calendar dates", () => {
+  it("rejects invalid publishedAt and updatedDate values including impossible calendar dates", () => {
     for (const badDate of [
       "not-a-date",
       "",
@@ -130,11 +143,11 @@ describe("post frontmatter schema validation", () => {
       expect(
         () =>
           validatePostFrontmatter(
-            { ...VALID_FRONTMATTER, pubDate: badDate },
+            { ...VALID_FRONTMATTER, publishedAt: badDate },
             ALLOWED_CATEGORIES,
           ),
-        `expected pubDate=${String(badDate)} to fail`,
-      ).toThrow(/pubDate/);
+        `expected publishedAt=${String(badDate)} to fail`,
+      ).toThrow(/publishedAt/);
 
       expect(
         () =>
@@ -151,21 +164,21 @@ describe("post frontmatter schema validation", () => {
     const parsedSpace = validatePostFrontmatter(
       {
         ...VALID_FRONTMATTER,
-        pubDate: "2026-08-03 20:21:24",
+        publishedAt: "2026-08-03 20:21:24",
       },
       ALLOWED_CATEGORIES,
     );
     const parsedT = validatePostFrontmatter(
       {
         ...VALID_FRONTMATTER,
-        pubDate: "2026-08-03T20:21:24",
+        publishedAt: "2026-08-03T20:21:24",
       },
       ALLOWED_CATEGORIES,
     );
 
     const expectedUtc = Date.parse("2026-08-03T12:21:24.000Z");
-    expect(parsedSpace.pubDate.getTime()).toBe(expectedUtc);
-    expect(parsedT.pubDate.getTime()).toBe(expectedUtc);
+    expect(parsedSpace.publishedAt.getTime()).toBe(expectedUtc);
+    expect(parsedT.publishedAt.getTime()).toBe(expectedUtc);
   });
 
   it("rejects blank tags and invalid boolean flags", () => {
@@ -175,20 +188,6 @@ describe("post frontmatter schema validation", () => {
         ALLOWED_CATEGORIES,
       ),
     ).toThrow(/tags/);
-
-    expect(() =>
-      validatePostFrontmatter(
-        { ...VALID_FRONTMATTER, draft: "true" },
-        ALLOWED_CATEGORIES,
-      ),
-    ).toThrow(/draft/);
-
-    expect(() =>
-      validatePostFrontmatter(
-        { ...VALID_FRONTMATTER, pinned: 1 },
-        ALLOWED_CATEGORIES,
-      ),
-    ).toThrow(/pinned/);
 
     expect(() =>
       validatePostFrontmatter(

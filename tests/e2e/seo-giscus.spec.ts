@@ -4,12 +4,8 @@ import { escapeRegex, loadPublishedPosts } from "../helpers/published-posts";
 
 const siteConfig = loadSiteConfig();
 const publishedPosts = loadPublishedPosts();
-const firstPagePosts = publishedPosts.slice(
-  0,
-  siteConfig.pagination.homePostsCount,
-);
-const primaryPost = firstPagePosts[0];
-const secondaryPost = firstPagePosts[1] ?? primaryPost;
+const primaryPost = publishedPosts[0];
+const secondaryPost = publishedPosts[1] ?? primaryPost;
 
 test.describe("RSS, Sitemap, SEO / Open Graph, and Giscus", () => {
   test("renders post detail page with complete article SEO/OG/RSS metadata and zero console errors", async ({
@@ -68,7 +64,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and Giscus", () => {
     ).toHaveAttribute("content", /^https?:\/\/.+/);
     await expect(
       page.locator('head meta[property="article:published_time"]'),
-    ).toHaveAttribute("content", primaryPost.data.pubDate.toISOString());
+    ).toHaveAttribute("content", primaryPost.data.publishedAt.toISOString());
     await expect(
       page.locator('head meta[name="twitter:card"]'),
     ).toHaveAttribute("content", "summary_large_image");
@@ -352,7 +348,7 @@ test.describe("RSS, Sitemap, SEO / Open Graph, and Giscus", () => {
 
     // 5. Soft-navigate to /archive (no Giscus container) and toggle theme cleanly with zero errors
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive/"]')
       .click();
     await expect(page).toHaveURL(/\/archive\/?$/);
     await expect(page.locator("iframe.giscus-frame")).toHaveCount(0);

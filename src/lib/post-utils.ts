@@ -1,21 +1,19 @@
-export interface DatedEntryLike {
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { toString as plainText } from "mdast-util-to-string";
+
+export interface PostLike {
   id: string;
   data: {
-    pubDate: Date;
+    publishedAt: Date;
   };
 }
 
-export interface PostLike extends DatedEntryLike {
-  data: {
-    pubDate: Date;
-    draft: boolean;
-    pinned: boolean;
+interface PostSource extends PostLike {
+  body?: string;
+  data: PostLike["data"] & {
+    slug: string;
+    status: string;
   };
-}
-
-export interface ReadingStats {
-  words: number;
-  minutes: number;
 }
 
 export interface TocHeading {
@@ -24,12 +22,6 @@ export interface TocHeading {
   text: string;
 }
 
-const CJK_CHARS_PER_MINUTE = 300;
-const LATIN_WORDS_PER_MINUTE = 200;
-
-const CJK_CHAR_REGEX = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g;
-const LATIN_WORD_REGEX = /[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g;
-
 const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Shanghai",
   year: "numeric",
@@ -37,31 +29,58 @@ const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
 });
 
-export function filterVisiblePosts<T extends PostLike>(
-  posts: readonly T[],
-  isProd: boolean,
+export function prepareVisiblePosts<T extends PostSource>(
+  sources: readonly T[],
+  now = new Date(),
 ): T[] {
-  return isProd ? posts.filter((post) => !post.data.draft) : [...posts];
-}
-
-export function compareByPubDateDesc<T extends DatedEntryLike>(
-  a: T,
-  b: T,
-): number {
-  const timeDiff = b.data.pubDate.getTime() - a.data.pubDate.getTime();
-  if (timeDiff !== 0) {
-    return timeDiff;
-  }
-  return a.id.localeCompare(b.id);
-}
-
-export function sortPosts<T extends PostLike>(posts: readonly T[]): T[] {
-  return [...posts].sort((a, b) => {
-    if (a.data.pinned !== b.data.pinned) {
-      return a.data.pinned ? -1 : 1;
+  const filesBySlug = new Map<string, string>();
+  const visible: T[] = [];
+  for (const source of sources) {
+    const { slug, publishedAt, status } = source.data;
+    const conflict = filesBySlug.get(slug);
+    if (conflict) {
+      throw new Error(
+        `Duplicate slug "${slug}" in ${source.id} and ${conflict}`,
+      );
     }
-    return compareByPubDateDesc(a, b);
-  });
+    filesBySlug.set(slug, source.id);
+    if (!source.body?.trim()) {
+      throw new Error(`Missing article body in ${source.id}`);
+    }
+    if (status === "published" && publishedAt <= now) {
+      visible.push({ ...source, id: slug });
+    }
+  }
+  return visible.sort(
+    (a, b) =>
+      b.data.publishedAt.getTime() - a.data.publishedAt.getTime() ||
+      a.id.localeCompare(b.id, "en"),
+  );
+}
+
+export function getPostExcerpt(post: {
+  data: { excerpt?: string };
+  body?: string;
+}): string {
+  if (post.data.excerpt) return post.data.excerpt;
+
+  for (const node of fromMarkdown(post.body ?? "").children) {
+    if (node.type !== "paragraph") continue;
+    const text = plainText(node, { includeHtml: false, includeImageAlt: false })
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!text) continue;
+
+    const chars = Array.from(text);
+    if (chars.length <= 80) return text;
+    const prefix = chars.slice(0, 80).join("");
+    const pause = prefix.search(
+      /[。！？；，、：.!?;,:][^。！？；，、：.!?;,:]*$/u,
+    );
+    const end = pause > 0 ? pause : prefix.lastIndexOf(" ");
+    return `${end > 0 ? prefix.slice(0, end) : prefix}…`;
+  }
+  return "";
 }
 
 export function getAdjacentPosts<T extends { id: string }>(
@@ -79,57 +98,29 @@ export function getAdjacentPosts<T extends { id: string }>(
   };
 }
 
-export function calculateReadingStats(rawMarkdown: string): ReadingStats {
-  const cleaned = rawMarkdown
-    .replace(/^---[\s\S]*?\n---\s*/, "")
-    .replace(/^```.*$/gm, " ")
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, " $1 ")
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, " $1 ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/https?:\/\/\S+/g, " ");
-
-  const cjkMatches = cleaned.match(CJK_CHAR_REGEX);
-  const cjkCount = cjkMatches ? cjkMatches.length : 0;
-
-  const withoutCjk = cleaned.replace(CJK_CHAR_REGEX, " ");
-  const latinMatches = withoutCjk.match(LATIN_WORD_REGEX);
-  const latinCount = latinMatches ? latinMatches.length : 0;
-
-  const words = cjkCount + latinCount;
-  const minutes = Math.max(
-    1,
-    Math.ceil(
-      cjkCount / CJK_CHARS_PER_MINUTE + latinCount / LATIN_WORDS_PER_MINUTE,
-    ),
-  );
-
-  return { words, minutes };
-}
-
 export function formatPostDate(date: Date): string {
   const parts = DATE_FORMATTER.formatToParts(date);
   const year = parts.find((part) => part.type === "year")?.value ?? "0000";
   const month = parts.find((part) => part.type === "month")?.value ?? "01";
   const day = parts.find((part) => part.type === "day")?.value ?? "01";
-  return `${year}-${month}-${day}`;
+  return `${year}.${month}.${day}`;
 }
 
 export function getPostUrl(slug: string): string {
-  return `/posts/${slug}`;
+  return `/posts/${slug}/`;
 }
 
 export function getCategoryUrl(category: string): string {
-  return `/categories/${encodeURIComponent(category)}`;
+  return `/categories/${encodeURIComponent(category)}/`;
 }
 
 export function getTagUrl(tag: string): string {
-  return `/tags/${encodeURIComponent(tag)}`;
+  return `/tags/${encodeURIComponent(tag)}/`;
 }
 
 export function extractTocHeadings(
   headings: readonly TocHeading[],
 ): TocHeading[] {
-  return headings.filter(
-    (heading) => heading.depth === 2 || heading.depth === 3,
-  );
+  const sections = headings.filter((heading) => heading.depth === 2);
+  return sections.length >= 2 ? sections : [];
 }

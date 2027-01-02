@@ -1,0 +1,51 @@
+---
+import { formatPostDate, getCategoryUrl } from '../lib/post-utils';
+import type { PostEntry } from '../lib/posts';
+
+interface Props {
+  post: PostEntry;
+  showReadingTime?: boolean;
+}
+
+const { post, showReadingTime } = Astro.props;
+const { category, publishedAt, readingMinutes } = post.data;
+---
+
+<div class="post-meta" data-pagefind-ignore>
+  <a href={getCategoryUrl(category)}>{category}</a>
+  <time datetime={publishedAt.toISOString()}>{formatPostDate(publishedAt)}</time>
+  {showReadingTime && readingMinutes && (
+    <span><span aria-hidden="true">·</span> {readingMinutes} 分钟阅读</span>
+  )}
+</div>
+
+<style>
+  .post-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 10px;
+    color: var(--muted);
+    font: var(--aux-size)/var(--aux-leading) var(--font-sans);
+  }
+
+  a {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--accent);
+  }
+
+  a::after {
+    content: "";
+    width: 24px;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  time { font-family: var(--font-mono); }
+  span { white-space: nowrap; }
+  span span { margin-right: 6px; }
+</style>

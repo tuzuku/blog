@@ -18,7 +18,7 @@ describe("static build output: rich markdown rendering on published posts", () =
       expect(html).toContain("--shiki-dark-bg:");
 
       expect(html).toMatch(
-        /<div\b[^>]*data-code-block[^>]*>[\s\S]*?<span\b[^>]*data-code-lang[^>]*>[^<]+<\/span>[\s\S]*?<button\b[^>]*data-code-copy[^>]*>[\s\S]*?复制[\s\S]*?<\/button>/,
+        /<div\b[^>]*data-code-block[^>]*>[\s\S]*?<span\b[^>]*data-code-lang[^>]*>[^<]+<\/span>[\s\S]*?<button\b[^>]*data-code-copy[^>]*aria-label="复制代码"[^>]*>[\s\S]*?<\/button>/,
       );
     }
   });

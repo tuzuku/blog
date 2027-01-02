@@ -10,9 +10,7 @@ const SAMPLE_POSTS: TaxonomyPostLike[] = [
   {
     id: "p1",
     data: {
-      pubDate: new Date("2026-08-03T12:00:00Z"),
-      draft: false,
-      pinned: false,
+      publishedAt: new Date("2026-08-03T12:00:00Z"),
       category: "技术",
       tags: ["Astro", "工程", "Astro"],
     },
@@ -20,9 +18,7 @@ const SAMPLE_POSTS: TaxonomyPostLike[] = [
   {
     id: "p2",
     data: {
-      pubDate: new Date("2025-12-31T20:00:00Z"), // 2026-01-01 in Asia/Shanghai
-      draft: false,
-      pinned: true,
+      publishedAt: new Date("2025-12-31T20:00:00Z"), // 2026-01-01 in Asia/Shanghai
       category: "技术",
       tags: ["工程"],
     },
@@ -30,9 +26,7 @@ const SAMPLE_POSTS: TaxonomyPostLike[] = [
   {
     id: "p3",
     data: {
-      pubDate: new Date("2024-05-01T00:00:00Z"),
-      draft: false,
-      pinned: false,
+      publishedAt: new Date("2024-05-01T00:00:00Z"),
       category: "随笔",
       tags: ["阅读"],
     },
@@ -41,10 +35,10 @@ const SAMPLE_POSTS: TaxonomyPostLike[] = [
 
 describe("taxonomy builders", () => {
   it("builds preset category summaries in the supplied post order and keeps empty categories", () => {
-    const [newer, pinned, other] = SAMPLE_POSTS;
-    if (!pinned || !newer || !other) throw new Error("Missing sample posts");
+    const [newer, earlier, other] = SAMPLE_POSTS;
+    if (!earlier || !newer || !other) throw new Error("Missing sample posts");
     const summaries = buildCategorySummaries(
-      [pinned, newer, other],
+      [earlier, newer, other],
       ["技术", "随笔", "读书"],
     );
 
@@ -53,9 +47,8 @@ describe("taxonomy builders", () => {
       ["随笔", 1],
       ["读书", 0],
     ]);
-    // Pinned post comes first within category
     expect(summaries[0]?.posts.map((p) => p.id)).toEqual(["p2", "p1"]);
-    expect(summaries[0]?.url).toBe("/categories/%E6%8A%80%E6%9C%AF");
+    expect(summaries[0]?.url).toBe("/categories/%E6%8A%80%E6%9C%AF/");
   });
 
   it("deduplicates tags per post and sorts tags by count then zh-CN name", () => {

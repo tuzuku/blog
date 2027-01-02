@@ -111,7 +111,7 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
     await expect(page).toHaveURL(/\/categories$/);
   });
 
-  test("opens via Cmd/Ctrl+K and header trigger, loads Pagefind lazily, and closes via ESC, close button, and backdrop", async ({
+  test("opens via Cmd/Ctrl+K and footer trigger, loads Pagefind lazily, and closes via ESC, close button, and backdrop", async ({
     page,
   }) => {
     test.skip(!primaryPost || !primaryQuery, "No searchable post available");
@@ -302,6 +302,8 @@ test.describe("Pagefind Chinese full-text search & Cmd/Ctrl + K modal", () => {
     });
 
     await page.goto("/");
+    await page.locator("[data-theme-toggle]").click();
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 
     const trigger = page.locator("[data-search-trigger]");
     await expect(trigger).toBeVisible();

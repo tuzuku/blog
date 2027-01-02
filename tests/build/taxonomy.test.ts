@@ -68,8 +68,8 @@ describe("static build output: categories (/categories & /categories/<category>)
     }
 
     expect(totalFromCategories).toBe(publishedPosts.length);
-    expect(mainHtml).toContain('href="/tags"');
-    expect(mainHtml).toContain('href="/archive"');
+    expect(mainHtml).toContain('href="/tags/"');
+    expect(mainHtml).toContain('href="/archive/"');
   });
 
   it("builds /categories/<category> for every preset category with matching canonical URLs and posts", () => {
@@ -79,7 +79,7 @@ describe("static build output: categories (/categories & /categories/<category>)
       expect(html).toContain(
         `<title>分类：${summary.name} · ${siteConfig.title}</title>`,
       );
-      expect(html).toContain('href="/categories"');
+      expect(html).toContain('href="/categories/"');
 
       const canonicalMatch = html.match(
         /<link rel="canonical" href="([^"]+)">/,
@@ -134,8 +134,8 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
       expect(overviewCount).toBe(renderedArticles);
     }
 
-    expect(mainHtml).toContain('href="/categories"');
-    expect(mainHtml).toContain('href="/archive"');
+    expect(mainHtml).toContain('href="/categories/"');
+    expect(mainHtml).toContain('href="/archive/"');
   });
 
   it("builds /tags/<tag> for every published tag with matching canonical URLs and posts", () => {
@@ -145,7 +145,7 @@ describe("static build output: tags (/tags & /tags/<tag>)", () => {
       expect(html).toContain(
         `<title>标签：${escapeHtml(summary.name)} · ${siteConfig.title}</title>`,
       );
-      expect(html).toContain('href="/tags"');
+      expect(html).toContain('href="/tags/"');
 
       const canonicalMatch = html.match(
         /<link rel="canonical" href="([^"]+)">/,
@@ -173,7 +173,7 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
     const mainHtml = extractMain(html);
 
     expect(html).toContain(`<title>归档 · ${siteConfig.title}</title>`);
-    expect(html).toMatch(/<a[^>]*href="\/archive"[^>]*aria-current="page"/);
+    expect(html).toMatch(/<a[^>]*href="\/archive\/"[^>]*aria-current="page"/);
     expect(html).toMatch(/<h1[\s>][\s\S]*?归档[\s\S]*?<\/h1>/);
 
     const canonicalMatch = html.match(/<link rel="canonical" href="([^"]+)">/);
@@ -182,8 +182,8 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
       new URL("/archive", siteConfig.siteUrl).href.replace(/\/$/, ""),
     );
 
-    expect(mainHtml).toContain('href="/categories"');
-    expect(mainHtml).toContain('href="/tags"');
+    expect(mainHtml).toContain('href="/categories/"');
+    expect(mainHtml).toContain('href="/tags/"');
 
     const yearSections = Array.from(
       mainHtml.matchAll(
@@ -199,9 +199,7 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
     for (const [idx, match] of yearSections.entries()) {
       const sectionHtml = match[2] ?? "";
       const expectedGroup = yearlyArchive[idx];
-      const countMatch = sectionHtml.match(/(\d+)\s*篇/);
       const itemCount = (sectionHtml.match(/<li\b/g) ?? []).length;
-      expect(Number(countMatch?.[1])).toBe(expectedGroup?.count);
       expect(itemCount).toBe(expectedGroup?.count);
       archivedPostTotal += itemCount;
 
@@ -210,7 +208,7 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
         const pos = sectionHtml.indexOf(`href="${post.url}"`);
         expect(pos).toBeGreaterThan(lastPostIdx);
         lastPostIdx = pos;
-        expect(sectionHtml).toContain(post.formattedPubDate);
+        expect(sectionHtml).toContain(post.formattedPubDate.slice(5));
       }
     }
 
@@ -233,7 +231,7 @@ describe("static build output: yearly archive (/archive) & taxonomy cross-links"
       const html = readDistHtmlByUrl(pageUrl);
       const taxonomyHrefs = Array.from(
         html.matchAll(
-          /href="(\/(?:categories(?:\/[^"#?]+)?|tags(?:\/[^"#?]+)?|archive))"/g,
+          /href="(\/(?:categories(?:\/[^"#?]+)?|tags(?:\/[^"#?]+)?|archive)\/)"/g,
         ),
       ).map((m) => m[1] ?? "");
 

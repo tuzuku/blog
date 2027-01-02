@@ -1,13 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parseFrontmatter } from "@astrojs/markdown-remark";
 import {
-  compareByPubDateDesc,
+  type PostFrontmatter,
+  validatePostFrontmatter,
+} from "../../src/lib/post-schema";
+import {
   formatPostDate,
   getPostUrl,
-  sortPosts,
+  prepareVisiblePosts,
 } from "../../src/lib/post-utils";
-import { parseStrictDate } from "../../src/lib/validation";
+import { loadSiteConfig } from "../../src/lib/site-config";
 
 export const POSTS_DIR = path.resolve(process.cwd(), "src/content/posts");
 export const DIST_DIR = path.resolve(process.cwd(), "dist");
@@ -22,18 +25,7 @@ export interface PublishedPostMeta {
   hasFencedCode: boolean;
   hasMermaid: boolean;
   hasTable: boolean;
-  data: {
-    title: string;
-    description: string;
-    pubDate: Date;
-    updatedDate?: Date;
-    category: string;
-    tags: string[];
-    draft: boolean;
-    pinned: boolean;
-    cover?: string;
-    comments: boolean;
-  };
+  data: PostFrontmatter;
 }
 
 function collectMarkdownFiles(dir: string): string[] {
@@ -50,32 +42,6 @@ function collectMarkdownFiles(dir: string): string[] {
     }
   }
   return results;
-}
-
-function deriveSlug(filePath: string): string {
-  const relative = path.relative(POSTS_DIR, filePath).split(path.sep).join("/");
-  const stripped = relative
-    .replace(/\.(md|mdx)$/i, "")
-    .replace(/\/index$/i, "");
-  return stripped.toLowerCase();
-}
-
-function parseFrontmatterAndBody(raw: string): {
-  frontmatter: Record<string, unknown>;
-  body: string;
-} {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-  if (!match) {
-    throw new Error("Missing YAML frontmatter block in markdown post");
-  }
-  const parsed = parseYaml(match[1] ?? "");
-  if (!parsed || typeof parsed !== "object") {
-    throw new Error("Frontmatter did not parse to an object");
-  }
-  return {
-    frontmatter: parsed as Record<string, unknown>,
-    body: match[2] ?? "",
-  };
 }
 
 function detectMarkdownFeatures(body: string): {
@@ -115,65 +81,30 @@ function detectMarkdownFeatures(body: string): {
 }
 
 export function loadAllPostsFromDisk(): PublishedPostMeta[] {
-  const files = collectMarkdownFiles(POSTS_DIR);
-  return files.map((filePath) => {
+  const { categories } = loadSiteConfig();
+  return collectMarkdownFiles(POSTS_DIR).map((filePath) => {
     const raw = readFileSync(filePath, "utf-8");
-    const { frontmatter, body } = parseFrontmatterAndBody(raw);
-    const slug = deriveSlug(filePath);
-
-    const pubDate = parseStrictDate(frontmatter.pubDate);
-    if (!pubDate) {
-      throw new Error(`Invalid pubDate in ${filePath}`);
-    }
-    const updatedDate =
-      frontmatter.updatedDate !== undefined
-        ? (parseStrictDate(frontmatter.updatedDate) ?? undefined)
-        : undefined;
-
-    const tags = Array.isArray(frontmatter.tags)
-      ? frontmatter.tags
-          .map((item) => String(item).trim())
-          .filter((item) => item.length > 0)
-      : [];
-
-    const features = detectMarkdownFeatures(body);
-
+    const { frontmatter, content: body } = parseFrontmatter(raw);
+    const data = validatePostFrontmatter(frontmatter, categories);
+    const { slug, publishedAt } = data;
     return {
       id: slug,
       slug,
       url: getPostUrl(slug),
       distHtmlPath: `posts/${slug}/index.html`,
       body,
-      formattedPubDate: formatPostDate(pubDate),
-      ...features,
-      data: {
-        title: String(frontmatter.title ?? "").trim(),
-        description: String(frontmatter.description ?? "").trim(),
-        pubDate,
-        updatedDate,
-        category: String(frontmatter.category ?? "").trim(),
-        tags,
-        draft: frontmatter.draft === true,
-        pinned: frontmatter.pinned === true,
-        cover:
-          typeof frontmatter.cover === "string" && frontmatter.cover.trim()
-            ? frontmatter.cover.trim()
-            : undefined,
-        comments: frontmatter.comments !== false,
-      },
+      formattedPubDate: formatPostDate(publishedAt),
+      ...detectMarkdownFeatures(body),
+      data,
     };
   });
 }
 
 export function loadPublishedPosts(): PublishedPostMeta[] {
-  const published = loadAllPostsFromDisk().filter((post) => !post.data.draft);
-  return sortPosts(published);
+  return prepareVisiblePosts(loadAllPostsFromDisk());
 }
 
-export function loadPublishedPostsByDateDesc(): PublishedPostMeta[] {
-  const published = loadAllPostsFromDisk().filter((post) => !post.data.draft);
-  return [...published].sort(compareByPubDateDesc);
-}
+export const loadPublishedPostsByDateDesc = loadPublishedPosts;
 
 export function escapeHtml(text: string): string {
   return text

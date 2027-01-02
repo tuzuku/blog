@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { getPostExcerpt } from "../../src/lib/post-utils";
 import { loadSiteConfig } from "../../src/lib/site-config";
 import {
   escapeHtml,
@@ -138,7 +139,7 @@ describe("static build output: SEO, Open Graph, Twitter Cards & default OG asset
         post.data.title,
       );
       expect(getMetaContent(html, "property", "og:description")).toBe(
-        post.data.description,
+        getPostExcerpt(post),
       );
       expect(
         getMetaContent(html, "property", "og:url")?.replace(/\/$/, ""),
@@ -156,7 +157,7 @@ describe("static build output: SEO, Open Graph, Twitter Cards & default OG asset
       }
 
       expect(getMetaContent(html, "property", "article:published_time")).toBe(
-        post.data.pubDate.toISOString(),
+        post.data.publishedAt.toISOString(),
       );
       expect(getAllMetaContents(html, "property", "article:tag")).toEqual(
         post.data.tags,
@@ -169,7 +170,7 @@ describe("static build output: SEO, Open Graph, Twitter Cards & default OG asset
         post.data.title,
       );
       expect(getMetaContent(html, "name", "twitter:description")).toBe(
-        post.data.description,
+        getPostExcerpt(post),
       );
       expect(getMetaContent(html, "name", "twitter:image")).toBe(ogImage);
     }
@@ -189,7 +190,7 @@ describe("static build output: Sitemap", () => {
     const sitemapXml = readDistFile("sitemap-0.xml");
     expect(sitemapXml).toContain("<urlset");
     expect(sitemapXml).toContain(`<loc>${baseOrigin}/</loc>`);
-    expect(sitemapXml).toContain(`<loc>${baseOrigin}/archive</loc>`);
+    expect(sitemapXml).toContain(`<loc>${baseOrigin}/archive/</loc>`);
 
     for (const post of publishedPosts) {
       expect(sitemapXml).toContain(`<loc>${baseOrigin}${post.url}</loc>`);
@@ -225,7 +226,7 @@ describe("static build output: full-content /rss.xml", () => {
     expect(xml).toContain(
       `<description>${escapeHtml(siteConfig.description)}</description>`,
     );
-    expect(xml).toContain(`<link>${baseOrigin}</link>`);
+    expect(xml).toContain(`<link>${baseOrigin}/</link>`);
     expect(xml).toContain(`<language>${siteConfig.lang}</language>`);
 
     const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(
@@ -251,7 +252,7 @@ describe("static build output: full-content /rss.xml", () => {
 
       const descMatch = item.match(/<description>([\s\S]*?)<\/description>/);
       expect(decodeXmlEntities(descMatch?.[1] ?? "")).toBe(
-        post.data.description,
+        getPostExcerpt(post),
       );
 
       expect(item).not.toContain("&lt;script");

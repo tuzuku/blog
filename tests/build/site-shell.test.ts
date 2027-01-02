@@ -19,13 +19,6 @@ describe("static build output: homepage shell", () => {
     );
 
     expect(html).toContain(siteConfig.author.name);
-    expect(html).not.toContain('id="author-intro-heading"');
-    expect(html).toContain('id="latest-posts-heading"');
-    if (siteConfig.subtitle) {
-      expect(html).toContain("data-site-epigraph");
-      expect(html).toContain(siteConfig.subtitle);
-    }
-
     for (const social of siteConfig.socials) {
       expect(html).toContain(`href="${social.href}"`);
       expect(html).toContain(social.label);
@@ -53,23 +46,18 @@ describe("static build output: homepage shell", () => {
 
     const headContent = headMatch?.[1] ?? "";
     expect(headContent).toMatch(
-      /<script\b[^>]*>[\s\S]*?localStorage[\s\S]*?prefers-color-scheme:\s*dark[\s\S]*?<\/script>/,
+      /<script\b[^>]*>[\s\S]*?localStorage[\s\S]*?<\/script>/,
     );
 
     expect(html).toMatch(/<button[^>]*data-theme-toggle/);
-    expect(html).toMatch(/<button[^>]*data-mobile-menu-toggle/);
   });
 
-  it("renders inline Winkfold avatar in header and emits matching /favicon.svg", () => {
+  it("links the accessible cat logo to home and uses it as the favicon", () => {
     const html = readDistHtml("index.html");
-    expect(html).toContain("data-site-avatar");
-    expect(html).toContain(`data-wf-pack="${siteConfig.siteAvatar.variant}"`);
-
-    const faviconSvg = readDistHtml("favicon.svg");
-    expect(faviconSvg).toMatch(/^<svg\b/);
-    expect(faviconSvg).toContain(
-      `data-wf-pack="${siteConfig.siteAvatar.variant}"`,
-    );
+    expect(html).toContain('aria-label="沿途，返回首页"');
+    expect(html).toContain('src="/favicon.svg"');
+    expect(html).toContain('href="/favicon.svg"');
+    expect(readDistHtml("favicon.svg")).toContain("<svg");
   });
 
   it("uses zero external webfont CDNs and zero frontend UI framework runtimes", () => {
@@ -85,8 +73,10 @@ describe("static build output: homepage shell", () => {
 describe("static build output: error page and removed routes", () => {
   const siteConfig = loadSiteConfig();
 
-  it("does not generate removed /about, /memos, or /posts index routes", () => {
-    expect(existsSync(path.join(distDir, "about", "index.html"))).toBe(false);
+  it("includes the author introduction and omits /memos and /posts index routes", () => {
+    expect(readDistHtml("about/index.html")).toContain(
+      siteConfig.author.bio || siteConfig.description,
+    );
     expect(existsSync(path.join(distDir, "memos", "index.html"))).toBe(false);
     expect(existsSync(path.join(distDir, "posts", "index.html"))).toBe(false);
   });
@@ -98,7 +88,9 @@ describe("static build output: error page and removed routes", () => {
     expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
     expect(html).not.toContain('<link rel="canonical"');
     expect(html).toContain('href="/"');
-    expect(html).toContain('href="/archive"');
+    expect(html).toContain('href="/archive/"');
+    expect(html).toContain("没有找到这篇文章");
+    expect(html).toContain("返回首页");
     expect(html).toContain("data-search-trigger");
     expect(html).not.toContain("data-pagefind-body");
   });

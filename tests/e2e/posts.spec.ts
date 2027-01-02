@@ -20,14 +20,12 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
 
     await page.goto("/");
 
-    const latestSection = page.locator(
-      'section[aria-labelledby="latest-posts-heading"]',
-    );
+    const latestSection = page.locator("article.latest");
     await expect(latestSection).toBeVisible();
     await expect(latestSection).toContainText(primaryPost.data.title);
 
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive/"]')
       .click();
     await expect(page).toHaveURL(/\/archive\/?$/);
     await expect(page.locator("main h1")).toContainText("归档");
@@ -81,7 +79,7 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
     await page.evaluate((targetId) => {
       const heading = document.getElementById(targetId);
       if (heading) {
-        const y = heading.getBoundingClientRect().top + window.scrollY - 90;
+        const y = heading.getBoundingClientRect().top + window.scrollY - 75;
         window.scrollTo(0, y);
       }
     }, middleId);
@@ -92,14 +90,7 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
     const tocTopAfterScroll = await desktopToc.evaluate(
       (el) => el.getBoundingClientRect().top,
     );
-    expect(tocTopAfterScroll).toBeGreaterThanOrEqual(40);
-    expect(tocTopAfterScroll).toBeLessThan(260);
-
-    await expect(page.locator("[data-reading-progress]")).toHaveAttribute(
-      "data-active",
-      "true",
-    );
-
+    expect(tocTopAfterScroll).toBeCloseTo(32, 0);
     const jumpIndex = linkCount >= 3 ? Math.min(2, linkCount - 1) : 1;
     const jumpTocLink = tocLinks.nth(jumpIndex);
     await jumpTocLink.click();
@@ -110,11 +101,6 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
     });
     const lastLink = tocLinks.last();
     await expect(lastLink).toHaveAttribute("aria-current", "location");
-    await expect(page.locator("[data-back-to-top]")).toHaveAttribute(
-      "data-visible",
-      "true",
-    );
-
     await context.close();
   });
 
@@ -152,45 +138,36 @@ test.describe("Posts discovery, reading experience, and table of contents", () =
     await context.close();
   });
 
-  test("moves keyboard focus to mobile TOC and to the start of the main content", async ({
+  test("a keyboard jump focuses the heading and survives refresh without scroll history entries", async ({
     page,
   }) => {
     test.skip(!tocPost, "No published post with multi-section TOC available");
     if (!tocPost) return;
-
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 650 });
     await page.goto(tocPost.url);
-
     const toc = page.locator("[data-toc-mobile]");
-    const controls = page.locator("[data-floating-controls]");
-    const tocButton = page.getByRole("button", { name: "打开文章目录" });
-    await expect(controls).toHaveAttribute("inert", "");
-    expect(
-      await tocButton.evaluate((button: HTMLButtonElement) => {
-        button.focus();
-        return document.activeElement === button;
-      }),
-    ).toBe(false);
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight),
-    );
-    await expect(controls).not.toHaveAttribute("inert", "");
-    await tocButton.focus();
-    await page.keyboard.press("Enter");
-    await expect(toc.locator("summary")).toBeFocused();
+    await toc.locator("summary").focus();
+    await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
     await expect(toc.getByRole("link").first()).toBeFocused();
-
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight),
-    );
-    await expect(controls).not.toHaveAttribute("inert", "");
-    const topButton = page.getByRole("button", { name: "返回页面顶部" });
-    await topButton.focus();
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("main")).toBeFocused();
-    await expect(controls).toHaveAttribute("inert", "");
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(toc).not.toHaveAttribute("open", "");
+    const target = page.locator(".prose h2").nth(1);
+    await expect(target).toBeFocused();
+    const id = await target.getAttribute("id");
+    expect(decodeURIComponent(new URL(page.url()).hash)).toBe(`#${id}`);
+    await page.reload();
+    await expect(target).toBeFocused();
+    await expect
+      .poll(() => target.evaluate((el) => el.getBoundingClientRect().top))
+      .toBeCloseTo(24, 0);
+    const length = await page.evaluate(() => history.length);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect(toc.locator("a").last()).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+    expect(await page.evaluate(() => history.length)).toBe(length);
   });
 });

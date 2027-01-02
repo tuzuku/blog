@@ -3,108 +3,152 @@ import type { TocHeading } from '../lib/post-utils';
 
 interface Props {
   headings: readonly TocHeading[];
-  variant: 'desktop' | 'mobile';
 }
 
-const { headings, variant } = Astro.props;
+const { headings } = Astro.props;
+const links = headings.map(({ slug, text }, index) => ({
+  href: `#${encodeURIComponent(slug)}`,
+  'data-toc-link': slug,
+  'aria-current': index === 0 ? 'location' as const : undefined,
+  text,
+}));
 ---
 
-{
-  headings.length > 0 && variant === 'mobile' && (
-    <details
-      data-toc-mobile
+{links.length >= 2 && (
+  <>
+    <nav
+      class="article-toc"
+      aria-label="文章目录"
+      data-toc-desktop
       data-pagefind-ignore
-      class="group mb-8 border-y border-border py-3 lg:hidden"
     >
-      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-[13.5px] font-medium text-ink select-none [&::-webkit-details-marker]:hidden">
-        <span>文章目录</span>
-        <span class="inline-flex items-center gap-2 text-xs text-ink-faint tabular-nums">
-          <span>{headings.length} 节</span>
-          <svg
-            class="h-3.5 w-3.5 transition-transform duration-150 group-open:rotate-180"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </span>
+      <p>文章目录</p>
+      <ol>
+        {links.map(({ text, ...attrs }) => (
+          <li><a {...attrs}>{text}</a></li>
+        ))}
+      </ol>
+    </nav>
+    <details class="article-toc-mobile" data-toc-mobile data-pagefind-ignore>
+      <summary>
+        文章目录
+        <span>{links.length} 节</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.5" />
+        </svg>
       </summary>
-      <nav aria-label="文章目录（移动端）" class="mt-3 border-t border-border-subtle pt-3">
-        <ul class="space-y-1 text-[13.5px]">
-          {headings.map((heading) => (
-            <li class={heading.depth === 3 ? 'pl-4' : undefined}>
-              <a
-                href={`#${heading.slug}`}
-                data-toc-link={heading.slug}
-                class="block py-1 text-ink-muted transition-colors hover:text-ink"
-              >
-                {heading.text}
-              </a>
-            </li>
+      <nav aria-label="文章目录">
+        <ol>
+          {links.map(({ text, ...attrs }) => (
+            <li><a {...attrs}>{text}</a></li>
           ))}
-        </ul>
+        </ol>
       </nav>
     </details>
-  )
-}
+  </>
+)}
 
-{
-  headings.length > 0 && variant === 'desktop' && (
-    <aside
-      aria-label="文章目录"
-      data-pagefind-ignore
-      class="hidden lg:sticky lg:top-24 lg:block lg:self-start xl:col-start-3 xl:max-w-[15rem] xl:pl-10"
-    >
-      <div class="mb-3 space-y-2">
-        <div class="flex items-baseline justify-between gap-2">
-          <p class="text-xs font-medium text-ink-muted">目录</p>
-          <span
-            data-toc-progress
-            class="font-mono text-[11px] text-ink-faint tabular-nums"
-            aria-hidden="true"
-          >
-            0%
-          </span>
-        </div>
-        <div
-          class="h-px w-full overflow-hidden bg-border"
-          aria-hidden="true"
-        >
-          <div
-            data-toc-progress-bar
-            class="h-full w-full origin-left scale-x-0 bg-accent transition-transform duration-75"
-          />
-        </div>
-      </div>
+<style>
+  .article-toc,
+  .article-toc-mobile {
+    min-width: 0;
+    color: var(--ink);
+    font: 0.875rem/1.57143 var(--font-sans);
+    overflow-wrap: anywhere;
+  }
 
-      <nav
-        data-toc-desktop
-        data-toc-scroll
-        aria-label="文章目录"
-        class="max-h-[calc(100vh-14rem)] overflow-y-auto pr-1"
-      >
-        <ul class="space-y-0.5 border-l border-border text-sm">
-          {headings.map((heading) => (
-            <li>
-              <a
-                href={`#${heading.slug}`}
-                data-toc-link={heading.slug}
-                class:list={[
-                  '-ml-px block border-l-[1.5px] border-transparent py-1 text-[12.5px] leading-[1.5] text-ink-muted transition-colors hover:text-ink',
-                  heading.depth === 3 ? 'pl-5 text-[12px] text-ink-faint' : 'pl-3',
-                ]}
-              >
-                {heading.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </aside>
-  )
-}
+  .article-toc {
+    display: none;
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .article-toc p {
+    margin: 0 0 12px;
+    font-weight: 500;
+  }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--rule);
+  }
+
+  a {
+    display: block;
+    position: relative;
+    color: var(--muted);
+    padding: 5px 0 5px 12px;
+    text-decoration: none;
+  }
+
+  details a {
+    padding-block: 11px;
+  }
+
+  a:hover,
+  a:focus-visible,
+  a[aria-current] {
+    color: var(--accent);
+  }
+
+  a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  a[aria-current]::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 1.25rem;
+    background-color: var(--accent);
+  }
+
+  .article-toc-mobile {
+    border-block: 1px solid var(--rule);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary span {
+    margin-left: auto;
+    color: var(--muted);
+  }
+
+  details[open] svg {
+    transform: rotate(180deg);
+  }
+
+  details ol {
+    margin-bottom: 12px;
+  }
+
+  @media (min-width: 960px) {
+    .article-toc {
+      display: block;
+    }
+
+    .article-toc-mobile {
+      display: none;
+    }
+  }
+</style>

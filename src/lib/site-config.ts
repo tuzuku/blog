@@ -44,11 +44,6 @@ const assetPathSchema = nonEmptyString.refine((value) => {
   }
 }, "must be a root-relative path or a valid http(s) URL");
 
-const positiveInt = z
-  .number()
-  .int("must be an integer")
-  .min(1, "must be at least 1");
-
 const navItemSchema = z.object({
   label: nonEmptyString,
   href: hrefSchema,
@@ -74,44 +69,6 @@ const authorSchema = z.object({
   bio: z.string().trim().optional(),
   avatar: assetPathSchema.optional(),
   location: nonEmptyString.optional(),
-});
-
-const paginationSchema = z.object({
-  homePostsCount: positiveInt,
-});
-
-const winkfoldVariantSchema = z.enum([
-  "doodles",
-  "blocks",
-  "profiles",
-  "bloom",
-  "stamps",
-  "pixels",
-  "all",
-]);
-
-const winkfoldShapeSchema = z.enum(["auto", "circle", "squircle", "square"]);
-
-const winkfoldPaletteSchema = z.enum([
-  "sunny",
-  "vivid",
-  "pastel",
-  "editorial",
-  "ocean",
-  "candy",
-  "earth",
-  "mono",
-  "boring",
-]);
-
-const siteAvatarSchema = z.object({
-  name: nonEmptyString.optional(),
-  variant: winkfoldVariantSchema.default("doodles"),
-  avatar: nonEmptyString.optional(),
-  colors: z
-    .union([winkfoldPaletteSchema, z.array(nonEmptyString).min(1)])
-    .default("editorial"),
-  shape: winkfoldShapeSchema.default("auto"),
 });
 
 const giscusSchema = z.object({
@@ -142,12 +99,6 @@ export const siteConfigSchema = z.object({
       "categories must not contain duplicate names",
     ),
   socials: z.array(socialItemSchema).default([]),
-  pagination: paginationSchema,
-  siteAvatar: siteAvatarSchema.default({
-    variant: "doodles",
-    colors: "editorial",
-    shape: "auto",
-  }),
   defaultOgImage: nonEmptyString,
   giscus: giscusSchema.default({
     enabled: false,

@@ -1,19 +1,21 @@
 # 站点单点配置文件（修改后无需改动代码，构建与检查会自动校验）
 
-title: TUZUKU
+title: 沿途
 subtitle: 物来顺应，未来不迎，当时不杂，既过不恋。
 description: 个人博客，记录软件工程、技术阅读与生活随笔。
 siteUrl: https://tuzuku.me
 lang: zh-CN
 
 author:
-  name: Tuzuku
+  name: Terry
 
 nav:
   - label: 首页
     href: /
   - label: 归档
-    href: /archive
+    href: /archive/
+  - label: 关于
+    href: /about/
 
 # 长文预设主分类（写作时 frontmatter 的 category 字段会对照此列表强校验）
 categories:
@@ -32,16 +34,6 @@ socials:
   - label: RSS
     href: /rss.xml
     icon: rss
-
-pagination:
-  homePostsCount: 10
-
-# 站点头像与浏览器 Favicon（由 @winkfold/avatars 在构建期生成，可切换 variant/colors/avatar）
-siteAvatar:
-  name: Tuzuku
-  variant: doodles
-  colors: editorial
-  shape: auto
 
 defaultOgImage: /og-default.png
 

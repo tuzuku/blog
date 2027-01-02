@@ -7,34 +7,30 @@ import {
   readBuiltPostTocAnchors,
 } from "../helpers/published-posts";
 
-const LIGHT_PAPER_RGB = "rgb(252, 251, 249)";
+const LIGHT_PAPER_RGB = "rgb(254, 254, 252)";
 const DARK_CHARCOAL_RGB = "rgb(17, 17, 16)";
 
 const siteConfig = loadSiteConfig();
 const publishedPosts = loadPublishedPosts();
-const firstPagePosts = publishedPosts.slice(
-  0,
-  siteConfig.pagination.homePostsCount,
-);
 const tocPost =
-  firstPagePosts.find((post) => readBuiltPostTocAnchors(post).length >= 3) ??
-  firstPagePosts.find((post) => readBuiltPostTocAnchors(post).length >= 2) ??
-  firstPagePosts[0];
+  publishedPosts.find((post) => readBuiltPostTocAnchors(post).length >= 3) ??
+  publishedPosts.find((post) => readBuiltPostTocAnchors(post).length >= 2) ??
+  publishedPosts[0];
 const codePost =
-  firstPagePosts.find(
+  publishedPosts.find(
     (post) => post.hasFencedCode && post.slug !== tocPost?.slug,
   ) ??
-  firstPagePosts.find((post) => post.hasFencedCode) ??
-  firstPagePosts.find((post) => post.slug !== tocPost?.slug) ??
+  publishedPosts.find((post) => post.hasFencedCode) ??
+  publishedPosts.find((post) => post.slug !== tocPost?.slug) ??
   tocPost;
 
-const primarySearchPost = firstPagePosts[0];
+const primarySearchPost = publishedPosts[0];
 const primarySearchQuery = primarySearchPost
   ? (pickSearchQueryForPost(primarySearchPost, "cjk") ??
     pickSearchQueryForPost(primarySearchPost, "any"))
   : null;
 const secondarySearchPost =
-  firstPagePosts.find((post) => post.slug !== primarySearchPost?.slug) ??
+  publishedPosts.find((post) => post.slug !== primarySearchPost?.slug) ??
   primarySearchPost;
 const secondarySearchQuery = secondarySearchPost
   ? pickSearchQueryForPost(secondarySearchPost, "any")
@@ -142,20 +138,20 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
 
     // Hop 1: / -> /archive
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive/"]')
       .click();
     await expect(page).toHaveURL(/\/archive\/?$/);
     await expect(page.locator("main h1")).toContainText("归档");
     await waitForPageLoadCount(1);
 
     // Hop 2: /archive -> /categories
-    await page.locator('main a[href="/categories"]').first().click();
+    await page.locator('main a[href="/categories/"]').first().click();
     await expect(page).toHaveURL(/\/categories\/?$/);
     await expect(page.locator("main h1")).toContainText("分类");
     await waitForPageLoadCount(2);
 
     // Hop 3: /categories -> /tags
-    await page.locator('main a[href="/tags"]').first().click();
+    await page.locator('main a[href="/tags/"]').first().click();
     await expect(page).toHaveURL(/\/tags\/?$/);
     await expect(page.locator("main h1")).toContainText("标签");
     await waitForPageLoadCount(3);
@@ -250,7 +246,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
     await context.close();
   });
 
-  test("soft-navigates via mobile navigation drawer and keeps drawer state clean across hops and browser back", async ({
+  test("soft-navigates via compact mobile links and browser back", async ({
     browser,
     baseURL,
   }) => {
@@ -279,19 +275,12 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       (window as unknown as { __vtSentinel?: boolean }).__vtSentinel = true;
     });
 
-    const menuToggle = page.locator("[data-mobile-menu-toggle]");
-    const mobileNav = page.locator("#mobile-nav");
-
-    await menuToggle.click();
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
-    await expect(mobileNav).toBeVisible();
-
-    // Navigate via mobile drawer link
-    await mobileNav.locator('a[href="/archive"]').click();
+    await page
+      .getByRole("navigation", { name: "主导航" })
+      .getByText("归档")
+      .click();
     await expect(page).toHaveURL(/\/archive\/?$/);
     await expect(page.locator("main h1")).toContainText("归档");
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileNav).toBeHidden();
 
     // Sentinel proves genuine soft nav
     expect(
@@ -300,16 +289,8 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
       ),
     ).toBe(true);
 
-    // Single click on destination page opens drawer cleanly (no double-binding)
-    await menuToggle.click();
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
-    await expect(mobileNav).toBeVisible();
-
-    // Navigating back while drawer is open closes drawer cleanly
     await page.goBack();
     await expect(page).toHaveURL(/\/$/);
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileNav).toBeHidden();
     expect(
       await page.evaluate(
         () => (window as unknown as { __vtSentinel?: boolean }).__vtSentinel,
@@ -411,7 +392,7 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
         if (heading) {
           window.scrollTo(
             0,
-            heading.getBoundingClientRect().top + window.scrollY - 90,
+            heading.getBoundingClientRect().top + window.scrollY - 75,
           );
         }
       }, midId);
@@ -437,7 +418,9 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
         .locator("[data-code-block] [data-code-copy]")
         .first();
       await copyButton.click();
-      await expect(copyButton).toContainText("已复制");
+      await expect(
+        page.locator("[data-code-block] [role=status]").first(),
+      ).toHaveText("已复制");
       await expect(copyButton).toHaveAttribute("data-copied", "true");
     }
 
@@ -503,14 +486,14 @@ test.describe("Astro View Transitions (ClientRouter) & client lifecycle converge
 
     // Multi-hop soft nav before invoking Cmd/Ctrl + K: / -> /archive -> /categories -> /tags
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive/"]')
       .click();
     await expect(page).toHaveURL(/\/archive\/?$/);
 
-    await page.locator('main a[href="/categories"]').first().click();
+    await page.locator('main a[href="/categories/"]').first().click();
     await expect(page).toHaveURL(/\/categories\/?$/);
 
-    await page.locator('main a[href="/tags"]').first().click();
+    await page.locator('main a[href="/tags/"]').first().click();
     await expect(page).toHaveURL(/\/tags\/?$/);
 
     // Single Cmd/Ctrl + K press opens search modal (never double-toggled closed)

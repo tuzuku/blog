@@ -5,7 +5,7 @@ import { loadSiteConfig } from '../../lib/site-config';
 import { buildCategorySummaries } from '../../lib/taxonomy';
 
 const siteConfig = loadSiteConfig();
-const posts = await getVisiblePosts('pinned');
+const posts = await getVisiblePosts();
 const categories = buildCategorySummaries(posts, siteConfig.categories);
 ---
 
@@ -27,13 +27,13 @@ const categories = buildCategorySummaries(posts, siteConfig.categories);
           分类
         </span>
         <a
-          href="/tags"
+          href="/tags/"
           class="text-ink-muted transition-colors hover:text-ink"
         >
           标签
         </a>
         <a
-          href="/archive"
+          href="/archive/"
           class="text-ink-muted transition-colors hover:text-ink"
         >
           归档

@@ -45,7 +45,7 @@ export function parseStrictDate(value: unknown): Date | null {
     if (!isValidCalendarDate(year, month, day)) {
       return null;
     }
-    return new Date(Date.UTC(year, month - 1, day));
+    return new Date(`${trimmed}T00:00:00${DEFAULT_TIMEZONE_OFFSET}`);
   }
 
   const dateTimeMatch = ISO_DATETIME_REGEX.exec(trimmed);

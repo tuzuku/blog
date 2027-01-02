@@ -80,13 +80,6 @@ function resolveResultType(item: PagefindResultData): string {
   return item.meta?.type?.trim() || "文章";
 }
 
-function formatDisplayPath(url: string): string {
-  if (url === "/") {
-    return "/";
-  }
-  return url.replace(/\/+$/, "");
-}
-
 function appendSafeExcerptNodes(parent: Node, sourceNode: Node): void {
   for (const child of Array.from(sourceNode.childNodes)) {
     if (child.nodeType === Node.TEXT_NODE) {
@@ -121,7 +114,7 @@ function createResultItemElement(
   signal: AbortSignal,
 ): HTMLLIElement {
   const resultType = resolveResultType(item);
-  const targetUrl = formatDisplayPath(item.url);
+  const targetUrl = item.url;
   const title = item.meta?.title?.trim() || targetUrl;
 
   const li = document.createElement("li");

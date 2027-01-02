@@ -5,7 +5,7 @@ import { getVisiblePosts, type PostEntry } from '../../lib/posts';
 import { buildTagSummaries, type TagSummary } from '../../lib/taxonomy';
 
 export async function getStaticPaths() {
-  const posts = await getVisiblePosts('pinned');
+  const posts = await getVisiblePosts();
   const tags = buildTagSummaries(posts);
 
   return tags.map((tag) => ({
@@ -29,7 +29,7 @@ const { tag } = Astro.props;
     <header class="border-b border-border pt-4 pb-6 sm:pt-6">
       <div class="mb-3 text-xs text-ink-faint">
         <a
-          href="/tags"
+          href="/tags/"
           class="transition-colors hover:text-ink"
         >
           ← 标签
@@ -47,7 +47,7 @@ const { tag } = Astro.props;
     </header>
 
     <div class="divide-y divide-border-subtle pt-6">
-      {tag.posts.map((post) => <PostCard post={post} headingLevel="h2" />)}
+      {tag.posts.map((post) => <PostCard post={post} />)}
     </div>
   </section>
 </BaseLayout>

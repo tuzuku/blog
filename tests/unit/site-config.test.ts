@@ -26,8 +26,6 @@ socials:
   - label: Email
     href: mailto:hello@example.com
     icon: email
-pagination:
-  homePostsCount: 10
 defaultOgImage: /og-default.svg
 giscus:
   enabled: false
@@ -53,9 +51,6 @@ describe("site.config.yml schema validation", () => {
     expect(config.nav).toHaveLength(2);
     expect(config.nav.map((item) => item.href)).toEqual(["/", "/archive"]);
     expect(config.categories).toEqual(["技术", "随笔", "读书", "生活"]);
-    expect(config.pagination).toEqual({
-      homePostsCount: 10,
-    });
     expect(config.defaultOgImage).toBe("/og-default.svg");
     expect(config.giscus.enabled).toBe(false);
     expect(config.giscus.mapping).toBe("pathname");
@@ -72,7 +67,6 @@ describe("site.config.yml schema validation", () => {
     expect(config.nav.length).toBeGreaterThanOrEqual(1);
     expect(config.nav.some((item) => item.href === "/")).toBe(true);
     expect(config.siteUrl).toMatch(/^https?:\/\//);
-    expect(config.pagination.homePostsCount).toBeGreaterThanOrEqual(1);
   });
 
   it("rejects missing or blank author.name with readable field path", () => {
@@ -152,32 +146,6 @@ describe("site.config.yml schema validation", () => {
         /siteUrl/,
       );
     }
-  });
-
-  it("rejects non-positive or non-integer pagination values", () => {
-    const zeroHomePosts = VALID_YAML.replace(
-      "homePostsCount: 10",
-      "homePostsCount: 0",
-    );
-    expect(() => parseSiteConfig(zeroHomePosts)).toThrow(
-      /pagination\.homePostsCount/,
-    );
-
-    const decimalHomePosts = VALID_YAML.replace(
-      "homePostsCount: 10",
-      "homePostsCount: 2.5",
-    );
-    expect(() => parseSiteConfig(decimalHomePosts)).toThrow(
-      /pagination\.homePostsCount/,
-    );
-
-    const stringHomePosts = VALID_YAML.replace(
-      "homePostsCount: 10",
-      'homePostsCount: "10"',
-    );
-    expect(() => parseSiteConfig(stringHomePosts)).toThrow(
-      /pagination\.homePostsCount/,
-    );
   });
 
   it("rejects empty, blank, or duplicate categories", () => {

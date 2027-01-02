@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadSiteConfig } from '../lib/site-config';
+
+const { author, description, subtitle } = loadSiteConfig();
+---
+
+<BaseLayout title="关于" layout="single">
+  <h1>关于</h1>
+  <div class="prose mt-6">
+    <p>{author.bio || description}</p>
+    {subtitle && <p>{subtitle}</p>}
+  </div>
+</BaseLayout>

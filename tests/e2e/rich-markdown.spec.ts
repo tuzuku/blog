@@ -50,12 +50,27 @@ test.describe("Rich Markdown technical writing enhancements", () => {
     expect(darkBg).not.toBe(lightBg);
 
     const copyButton = firstCodeBlock.locator("[data-code-copy]");
-    await expect(copyButton).toContainText("复制");
+    await expect(copyButton).toHaveAccessibleName("复制代码");
     await copyButton.click();
 
-    await expect(copyButton).toContainText("已复制");
+    await expect(firstCodeBlock.getByRole("status")).toHaveText("已复制");
     await expect(copyButton).toHaveAttribute("data-copied", "true");
-    await expect(copyButton).toHaveAttribute("aria-label", "已复制代码");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      await codePre.textContent(),
+    );
+    await expect(firstCodeBlock.getByRole("status")).toBeEmpty();
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: () =>
+            Promise.reject(new DOMException("Denied", "NotAllowedError")),
+        },
+      });
+    });
+    await copyButton.click();
+    await expect(firstCodeBlock.getByRole("status")).toHaveText(
+      "复制失败，请手动选择代码",
+    );
 
     await context.close();
   });

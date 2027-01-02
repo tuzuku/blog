@@ -1,9 +1,10 @@
 ---
 title: "我的FOMO"
-description: "关于错失恐惧（FOMO）与拖延相互放大的几句随想。"
-pubDate: 2026-07-30T20:46:57+08:00
+slug: my-fomo
+excerpt: "关于错失恐惧（FOMO）与拖延相互放大的几句随想。"
+publishedAt: "2026-07-30T20:46:57+08:00"
 category: 随笔
-draft: false
+status: published
 ---
 
 FOMO = Fear of missing Out.

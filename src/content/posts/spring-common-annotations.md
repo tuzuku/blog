@@ -1,12 +1,13 @@
 ---
 title: "Spring 常用注解总结"
-description: "整理 Spring 与 Spring Boot 开发中常用的组件声明、配置绑定、依赖注入及事务、重试、异步等功能注解。"
-pubDate: 2022-04-05T08:40:35+08:00
+slug: spring-common-annotations
+excerpt: "整理 Spring 与 Spring Boot 开发中常用的组件声明、配置绑定、依赖注入及事务、重试、异步等功能注解。"
+publishedAt: "2022-04-05T08:40:35+08:00"
 category: 技术
 tags:
   - Spring
   - 注解
-draft: false
+status: published
 ---
 
 > Spring 常用注解总结

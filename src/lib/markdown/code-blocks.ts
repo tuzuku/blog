@@ -1,4 +1,4 @@
-import type { RehypePlugin } from "@astrojs/markdown-remark";
+import type { RehypePlugin, ShikiConfig } from "@astrojs/markdown-remark";
 import {
   createIconSvg,
   getClassList,
@@ -6,6 +6,49 @@ import {
   type HastParentNode,
   visitParent,
 } from "./hast-utils";
+
+export const codeHighlightConfig: ShikiConfig = {
+  themes: {
+    light: {
+      name: "yantu",
+      type: "light",
+      colors: {
+        "editor.foreground": "#252525",
+        "editor.background": "#F6F6F5",
+      },
+      tokenColors: [
+        { scope: "comment", settings: { foreground: "#67746E" } },
+        {
+          scope: [
+            "keyword",
+            "storage",
+            "constant.language",
+            "constant.numeric",
+          ],
+          settings: { foreground: "#2058A9" },
+        },
+        {
+          scope: [
+            "entity.name.function",
+            "support.function",
+            "entity.name.tag",
+          ],
+          settings: { foreground: "#A3462A" },
+        },
+        {
+          scope: [
+            "string",
+            "storage.type.annotation",
+            "punctuation.definition.annotation",
+          ],
+          settings: { foreground: "#266541" },
+        },
+      ],
+    },
+    dark: "vitesse-dark",
+  },
+  defaultColor: false,
+};
 
 const LANGUAGE_LABELS: Record<string, string> = {
   astro: "Astro",
@@ -111,6 +154,12 @@ function transformShikiPreToCodeBlock(
           },
           {
             type: "element",
+            tagName: "span",
+            properties: { role: "status", dataCopyLabel: "" },
+            children: [],
+          },
+          {
+            type: "element",
             tagName: "button",
             properties: {
               type: "button",
@@ -130,14 +179,6 @@ function transformShikiPreToCodeBlock(
                 ["M20 6 9 17l-5-5"],
                 "code-copy-icon code-copy-icon-check",
               ),
-              {
-                type: "element",
-                tagName: "span",
-                properties: {
-                  dataCopyLabel: "",
-                },
-                children: [{ type: "text", value: "复制" }],
-              },
             ],
           },
         ],

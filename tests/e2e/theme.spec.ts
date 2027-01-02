@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const LIGHT_PAPER_RGB = "rgb(252, 251, 249)";
+const LIGHT_PAPER_RGB = "rgb(254, 254, 252)";
 const DARK_CHARCOAL_RGB = "rgb(17, 17, 16)";
 
 test.describe("Editorial Paper theme & responsive shell", () => {
@@ -26,7 +26,7 @@ test.describe("Editorial Paper theme & responsive shell", () => {
     await context.close();
   });
 
-  test("defaults to dark mode when system prefers dark without light flash", async ({
+  test("uses the paper palette until the reader opts into dark mode", async ({
     browser,
     baseURL,
   }) => {
@@ -50,12 +50,12 @@ test.describe("Editorial Paper theme & responsive shell", () => {
         (window as unknown as { __darkStatesAtDomReady?: boolean[] })
           .__darkStatesAtDomReady ?? [],
     );
-    expect(statesAtDomReady).toEqual([true]);
+    expect(statesAtDomReady).toEqual([false]);
 
     const bodyBg = await page.evaluate(
       () => getComputedStyle(document.body).backgroundColor,
     );
-    expect(bodyBg).toBe(DARK_CHARCOAL_RGB);
+    expect(bodyBg).toBe(LIGHT_PAPER_RGB);
 
     await context.close();
   });
@@ -128,7 +128,7 @@ test.describe("Editorial Paper theme & responsive shell", () => {
 
     // Navigate to /archive and verify persisted dark mode
     await page
-      .locator('header nav[aria-label="主导航"] a[href="/archive"]')
+      .locator('header nav[aria-label="主导航"] a[href="/archive/"]')
       .click();
     await expect(page).toHaveURL(/\/archive\/?$/);
     await expect(page.locator("main h1")).toContainText("归档");
@@ -172,43 +172,18 @@ test.describe("Editorial Paper theme & responsive shell", () => {
     await context.close();
   });
 
-  test("opens mobile navigation menu on small screens and navigates to /archive", async ({
-    browser,
-    baseURL,
+  test("uses the compact brand and visible archive and about links on mobile", async ({
+    page,
   }) => {
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 375, height: 812 },
-    });
-    const page = await context.newPage();
-
+    await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/");
-
-    const menuToggle = page.locator("[data-mobile-menu-toggle]");
-    const mobileNav = page.locator("#mobile-nav");
-
-    await expect(menuToggle).toBeVisible();
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileNav).toBeHidden();
-
-    await menuToggle.click();
-
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "true");
-    await expect(mobileNav).toBeVisible();
-
-    // Clicking outside the header closes the mobile navigation drawer
-    await page.mouse.click(20, 420);
-    await expect(menuToggle).toHaveAttribute("aria-expanded", "false");
-    await expect(mobileNav).toBeHidden();
-
-    // Reopen and navigate to /archive
-    await menuToggle.click();
-    await expect(mobileNav).toBeVisible();
-
-    await mobileNav.locator('a[href="/archive"]').click();
-    await expect(page).toHaveURL(/\/archive\/?$/);
-    await expect(page.locator("main h1")).toContainText("归档");
-
-    await context.close();
+    const nav = page.getByRole("navigation", { name: "主导航" });
+    await expect(nav.getByRole("link")).toHaveCount(2);
+    await nav.getByText("关于").click();
+    await expect(page).toHaveURL(/\/about\/$/);
+    await expect(nav.getByText("关于")).toHaveAttribute("aria-current", "page");
+    await page.getByRole("link", { name: "沿途，返回首页" }).click();
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
   });
 });

@@ -4,14 +4,14 @@ import rss from "@astrojs/rss";
 import type { APIContext } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { getPostUrl } from "../lib/post-utils";
-import { getVisiblePosts } from "../lib/posts";
+import { getPostExcerpt, getVisiblePosts } from "../lib/posts";
 import { sanitizeRssHtml } from "../lib/rss";
 import { loadSiteConfig } from "../lib/site-config";
 
 export async function GET(context: APIContext): Promise<Response> {
   const siteConfig = loadSiteConfig();
   const site = context.site ?? new URL(siteConfig.siteUrl);
-  const posts = await getVisiblePosts("chronological");
+  const posts = await getVisiblePosts();
 
   const container = await AstroContainer.create();
   container.addServerRenderer({ renderer: mdxRenderer });
@@ -24,8 +24,8 @@ export async function GET(context: APIContext): Promise<Response> {
 
       return {
         title: post.data.title,
-        description: post.data.description,
-        pubDate: post.data.pubDate,
+        description: getPostExcerpt(post),
+        pubDate: post.data.publishedAt,
         link: getPostUrl(post.id),
         categories: [post.data.category, ...post.data.tags],
         content,
@@ -38,7 +38,7 @@ export async function GET(context: APIContext): Promise<Response> {
     description: siteConfig.description,
     site,
     items,
-    trailingSlash: false,
+    trailingSlash: true,
     customData: `<language>${siteConfig.lang}</language>`,
   });
 }

@@ -10,7 +10,7 @@ import {
 
 export async function getStaticPaths() {
   const siteConfig = loadSiteConfig();
-  const posts = await getVisiblePosts('pinned');
+  const posts = await getVisiblePosts();
   const categories = buildCategorySummaries(posts, siteConfig.categories);
 
   return categories.map((category) => ({
@@ -34,7 +34,7 @@ const { category } = Astro.props;
     <header class="border-b border-border pt-4 pb-6 sm:pt-6">
       <div class="mb-3 text-xs text-ink-faint">
         <a
-          href="/categories"
+          href="/categories/"
           class="transition-colors hover:text-ink"
         >
           ← 分类
@@ -55,7 +55,7 @@ const { category } = Astro.props;
       category.posts.length > 0 ? (
         <div class="divide-y divide-border-subtle pt-6">
           {category.posts.map((post) => (
-            <PostCard post={post} headingLevel="h2" />
+            <PostCard post={post} />
           ))}
         </div>
       ) : (

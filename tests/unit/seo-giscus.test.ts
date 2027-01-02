@@ -17,7 +17,7 @@ import { loadSiteConfig } from "../../src/lib/site-config";
 describe("SEO & JSON-LD helpers", () => {
   const siteConfig = loadSiteConfig();
 
-  it("normalizes canonical URLs without trailing slashes for non-root paths and resolves OG locales/images", () => {
+  it("normalizes canonical URLs with trailing slashes and resolves OG locales/images", () => {
     expect(toOgLocale("zh-CN")).toBe("zh_CN");
     expect(toOgLocale("en")).toBe("en");
     expect(toOgLocale("")).toBe("zh_CN");
@@ -31,7 +31,7 @@ describe("SEO & JSON-LD helpers", () => {
 
     const seo = resolveSeoMeta({
       siteConfig,
-      pathname: "/posts/demo/",
+      pathname: "/posts/demo",
       title: "示例文章",
       description: "摘要",
       ogType: "article",
@@ -40,7 +40,7 @@ describe("SEO & JSON-LD helpers", () => {
     });
 
     expect(seo.canonicalUrl).toBe(
-      new URL("/posts/demo", siteConfig.siteUrl).href,
+      new URL("/posts/demo/", siteConfig.siteUrl).href,
     );
     expect(seo.title).toBe(`示例文章 · ${siteConfig.title}`);
     expect(seo.article?.tags).toEqual(["Astro"]);

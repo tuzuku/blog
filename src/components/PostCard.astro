@@ -1,102 +1,19 @@
 ---
-import { Image } from 'astro:assets';
-import {
-  formatPostDate,
-  getCategoryUrl,
-  getPostUrl,
-  getTagUrl,
-} from '../lib/post-utils';
-import { getPostReadingStats, type PostEntry } from '../lib/posts';
+import { getPostUrl } from '../lib/post-utils';
+import { getPostExcerpt, type PostEntry } from '../lib/posts';
+import PostMeta from './PostMeta.astro';
 
 interface Props {
   post: PostEntry;
-  headingLevel?: 'h2' | 'h3';
 }
 
-const { post, headingLevel = 'h2' } = Astro.props;
-const stats = getPostReadingStats(post);
-const formattedDate = formatPostDate(post.data.pubDate);
-const postUrl = getPostUrl(post.id);
-const HeadingTag = headingLevel;
+const { post } = Astro.props;
 ---
 
-<article class="group py-6 first:pt-0 last:pb-0">
-  <div class="flex items-start justify-between gap-6">
-    <div class="min-w-0 flex-1">
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
-        <time
-          datetime={post.data.pubDate.toISOString()}
-          class="font-mono tabular-nums"
-        >
-          {formattedDate}
-        </time>
-        <span aria-hidden="true" class="text-ink-faint">·</span>
-        <a
-          href={getCategoryUrl(post.data.category)}
-          class="text-ink-muted transition-colors hover:text-ink"
-        >
-          {post.data.category}
-        </a>
-        <span aria-hidden="true" class="text-ink-faint">·</span>
-        <span class="tabular-nums">约 {stats.minutes} 分钟</span>
-        {
-          post.data.pinned && (
-            <>
-            <span aria-hidden="true" class="text-ink-faint">·</span>
-              <span class="font-medium text-accent">置顶</span>
-            </>
-          )
-        }
-      </div>
-
-      <HeadingTag class="mt-2 font-serif text-[18px] leading-[1.45] font-semibold tracking-[0.005em] text-ink sm:text-[19px]">
-        <a
-          href={postUrl}
-          class="transition-colors duration-150 group-hover:text-accent hover:text-accent"
-        >
-          {post.data.title}
-        </a>
-      </HeadingTag>
-
-      <p class="mt-2 font-reading text-[14.5px] leading-[1.82] text-ink-muted">
-        {post.data.description}
-      </p>
-
-      {
-        post.data.tags.length > 0 && (
-          <ul
-            aria-label="标签"
-            class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
-          >
-            {post.data.tags.map((tag) => (
-              <li>
-                <a
-                  href={getTagUrl(tag)}
-                  class="font-mono text-xs text-ink-muted transition-colors hover:text-ink"
-                >
-                  #{tag}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-    </div>
-
-    {
-      post.data.cover && (
-        <a
-          href={postUrl}
-          aria-label={`阅读《${post.data.title}》`}
-          class="mt-1 hidden w-36 shrink-0 overflow-hidden rounded-[6px] border border-border sm:block"
-        >
-          <Image
-            src={post.data.cover}
-            alt=""
-            class="aspect-[16/10] w-full object-cover"
-          />
-        </a>
-      )
-    }
-  </div>
+<article class="py-6 first:pt-0 last:pb-0">
+  <PostMeta post={post} showReadingTime />
+  <h2 class="font-serif text-xl leading-snug font-bold">
+    <a href={getPostUrl(post.id)} class="hover:text-accent">{post.data.title}</a>
+  </h2>
+  <p class="mt-2 font-serif leading-7">{getPostExcerpt(post)}</p>
 </article>

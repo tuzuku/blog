@@ -2,7 +2,6 @@ import { cleanupCodeCopy, initCodeCopy } from "./code-copy";
 import { cleanupGiscus, initGiscus } from "./giscus";
 import { cleanupImageLightbox, initImageLightbox } from "./image-lightbox";
 import { cleanupMermaidDiagrams, initMermaidDiagrams } from "./mermaid";
-import { cleanupScrollFeatures, initScrollFeatures } from "./reading-progress";
 import { cleanupSearchModal, initSearchModal } from "./search-modal";
 import { cleanupShellControls, initShellControls } from "./shell-controls";
 import { cleanupTocScrollSpy, initTocScrollSpy } from "./toc-scrollspy";
@@ -16,13 +15,11 @@ export function cleanupClientFeatures(): void {
   cleanupMermaidDiagrams();
   cleanupCodeCopy();
   cleanupTocScrollSpy();
-  cleanupScrollFeatures();
   cleanupShellControls();
 }
 
 export function initClientFeatures(): void {
   initShellControls();
-  initScrollFeatures();
   initSearchModal();
   initTocScrollSpy();
   initCodeCopy();

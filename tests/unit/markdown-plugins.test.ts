@@ -1,9 +1,11 @@
+import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import { describe, expect, it } from "vitest";
 import {
   rehypeCallouts,
   rehypeCodeBlocks,
   rehypeMermaid,
 } from "../../src/lib/markdown";
+import { codeHighlightConfig } from "../../src/lib/markdown/code-blocks";
 import type {
   HastElementNode,
   HastParentNode,
@@ -122,11 +124,29 @@ describe("markdown rehype plugins", () => {
     expect(header.properties?.dataPagefindIgnore).toBe("");
     const langSpan = header.children[0] as HastElementNode;
     expect(langSpan.children[0]).toEqual({ type: "text", value: "TypeScript" });
-    const copyButton = header.children[1] as HastElementNode;
+    const status = header.children[1] as HastElementNode;
+    expect(status.properties?.role).toBe("status");
+    expect(status.children).toHaveLength(0);
+    const copyButton = header.children[2] as HastElementNode;
     expect(copyButton.tagName).toBe("button");
     expect(copyButton.properties?.dataCodeCopy).toBe("");
+    expect(copyButton.properties?.ariaLabel).toBe("复制代码");
 
     expect(plain?.tagName).toBe("pre");
+  });
+
+  it("highlights Java annotations, keywords and methods and preserves source whitespace", async () => {
+    const processor = await createMarkdownProcessor({
+      shikiConfig: codeHighlightConfig,
+      rehypePlugins: [rehypeCodeBlocks],
+    });
+    const source = "@Transactional\npublic void consume() {\n\n    return;\n}";
+    const { code } = await processor.render(`~~~java\n${source}\n~~~`);
+    expect(code).toMatch(/--shiki-light:#266541[^>]*>Transactional/);
+    expect(code).toMatch(/--shiki-light:#2058A9[^>]*>public/);
+    expect(code).toMatch(/--shiki-light:#A3462A[^>]*> consume/);
+    const codeBody = code.match(/<code>([\s\S]*?)<\/code>/)?.[1];
+    expect(codeBody?.replace(/<[^>]+>/g, "")).toBe(source);
   });
 
   it("transforms language-mermaid code fences into data-mermaid-diagram containers with fallback <pre>", () => {

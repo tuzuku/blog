@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   getAdjacentPosts,
   getCategoryUrl,
+  getPostExcerpt,
   getTagUrl,
 } from "../../src/lib/post-utils";
 import { loadSiteConfig } from "../../src/lib/site-config";
@@ -22,7 +23,10 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
   const allPosts = loadAllPostsFromDisk();
   const publishedPosts = loadPublishedPosts();
   const chronologicalPosts = loadPublishedPostsByDateDesc();
-  const draftPosts = allPosts.filter((post) => post.data.draft);
+  const draftPosts = allPosts.filter(
+    (post) =>
+      post.data.status !== "published" || post.data.publishedAt > new Date(),
+  );
 
   it("builds stable permalink /posts/<slug> for every published post with title, dates, reading stats, category, tags, and adjacent nav", () => {
     expect(publishedPosts.length).toBeGreaterThanOrEqual(1);
@@ -45,8 +49,8 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
       expect(html).toContain('"@type":"BlogPosting"');
 
       expect(html).toContain(post.formattedPubDate);
-      expect(html).toMatch(/共\s*\d+\s*字/);
-      expect(html).toMatch(/约\s*\d+\s*分钟/);
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html.includes("分钟阅读")).toBe(Boolean(post.data.readingMinutes));
       expect(html).toContain(`href="${getCategoryUrl(post.data.category)}"`);
 
       for (const tag of post.data.tags) {
@@ -81,7 +85,9 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
         expect(html).toMatch(/<details[^>]*data-toc-mobile/);
         for (const anchor of tocAnchors) {
           expect(html).toMatch(
-            new RegExp(`<h[23][^>]*\\bid="${escapeRegex(anchor)}"`),
+            new RegExp(
+              `<h2[^>]*\\bid="${escapeRegex(decodeURIComponent(anchor))}"`,
+            ),
           );
         }
       } else {
@@ -98,54 +104,30 @@ describe("static build output: post detail pages (/posts/<slug>)", () => {
   });
 });
 
-describe("static build output: homepage latest posts", () => {
-  const siteConfig = loadSiteConfig();
-  const publishedPosts = loadPublishedPosts();
-  const draftPosts = loadAllPostsFromDisk().filter((post) => post.data.draft);
-
-  it("renders 最新文章 section on homepage in listing order matching site.config.yml pagination with zero draft leakage", () => {
+describe("homepage", () => {
+  it("features only the latest post and lists every other published post once", () => {
     const html = readDistHtml("index.html");
-
-    const latestSectionMatch = html.match(
-      /<section[^>]*aria-labelledby="latest-posts-heading"[^>]*>([\s\S]*?)<\/section>/,
-    );
-    expect(
-      latestSectionMatch,
-      'Expected <section aria-labelledby="latest-posts-heading"> on homepage',
-    ).not.toBeNull();
-
-    const sectionHtml = latestSectionMatch?.[1] ?? "";
-    expect(sectionHtml).toContain("最新文章");
-
-    const expectedFirstPage = publishedPosts.slice(
-      0,
-      siteConfig.pagination.homePostsCount,
-    );
-    const postArticles = sectionHtml.match(/<article\b/g) ?? [];
-    expect(postArticles.length).toBe(expectedFirstPage.length);
-
-    let lastIdx = -1;
-    for (const post of expectedFirstPage) {
-      const linkToken = `href="${post.url}"`;
-      const idx = sectionHtml.indexOf(linkToken);
-      expect(idx, `Expected homepage to link to ${post.url}`).toBeGreaterThan(
-        lastIdx,
-      );
-      lastIdx = idx;
-
-      expect(sectionHtml).toContain(escapeHtml(post.data.title));
-      expect(sectionHtml).toContain(post.formattedPubDate);
-      expect(sectionHtml).toContain(
-        `href="${getCategoryUrl(post.data.category)}"`,
-      );
+    const [latest, ...previous] = loadPublishedPosts();
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    if (!latest) {
+      expect(html).toContain("还没有文章");
+      return;
     }
-
-    if (expectedFirstPage.length > 0) {
-      expect(sectionHtml).toMatch(/约\s*\d+\s*分钟/);
-    }
-
-    for (const draft of draftPosts) {
-      expect(html).not.toContain(`href="${draft.url}"`);
+    expect(html).toContain(escapeHtml(latest.data.title));
+    expect(html).toContain(latest.formattedPubDate);
+    expect(html).toContain(escapeHtml(getPostExcerpt(latest)));
+    expect(html).toContain("读下去 →");
+    const links = [...html.matchAll(/href="(\/posts\/[^"]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(links).toEqual([
+      latest.url,
+      latest.url,
+      ...previous.map((p) => p.url),
+    ]);
+    for (const post of previous) {
+      expect(html).toContain(escapeHtml(post.data.title));
+      expect(html).toContain(post.formattedPubDate.slice(5));
     }
   });
 });
